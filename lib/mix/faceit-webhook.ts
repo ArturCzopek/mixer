@@ -49,6 +49,19 @@ export function finishedMatch(body: unknown): FinishedMatch | null {
   return { matchId, players };
 }
 
+/** Flags kept in `mixes.discord_notices`, one of each per FACEIT match. */
+export const returnedFlag = (matchId: string) => `returned:${matchId}`;
+export const returnFailedFlag = (matchId: string) => `return_failed:${matchId}`;
+
+/** Did the latest automatic return to the Discord lobby fail? Flags are appended in order. */
+export function lastLobbyReturnFailed(notices: string[]): boolean {
+  const last = notices.findLast((flag) => flag.startsWith(returnedFlag("")));
+  return (
+    last !== undefined &&
+    notices.includes(returnFailedFlag(last.slice(returnedFlag("").length)))
+  );
+}
+
 export interface LineupMix {
   id: string;
   groupId: string;

@@ -1,3 +1,4 @@
+import { z } from "zod";
 import {
   getLeetifyMatches,
   getLeetifyProfile,
@@ -43,9 +44,14 @@ export async function GET(
   if (!steamIdPattern.test(steamId))
     return json({ error: "invalid_steam_id" }, 400, false);
 
-  const view = new URL(request.url).searchParams.get("view") ?? "profile";
+  const { searchParams } = new URL(request.url);
+  const view = searchParams.get("view") ?? "profile";
   if (view !== "profile" && view !== "preview")
     return json({ error: "invalid_view" }, 400, false);
+  // A mix's window ends at the mix, never at today (D30).
+  const toParam = searchParams.get("to");
+  if (toParam !== null && !z.iso.datetime().safeParse(toParam).success)
+    return json({ error: "invalid_date" }, 400, false);
 
   try {
     if (!(await knownPlayer(steamId)))
@@ -73,7 +79,8 @@ export async function GET(
     const body = await getLeetifyMatches(steamId);
     const faceitMatches = toLeetifyMatches(body, steamId, "faceit");
     if (view === "preview") {
-      const to = Date.now();
+      const now = Date.now();
+      const to = toParam ? Math.min(Date.parse(toParam), now) : now;
       const from = to - 30 * 86_400_000;
       return json({
         privacyMode: false,

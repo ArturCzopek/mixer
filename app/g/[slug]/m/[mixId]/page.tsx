@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { matchAwards, type AwardStat } from "@/lib/awards";
 import { adminDb } from "@/lib/db/admin";
+import { lastLobbyReturnFailed } from "@/lib/mix/faceit-webhook";
 import { demoAwardFields, normalizeStoredDemo } from "@/lib/demo/view";
 import { LobbyRealtime } from "@/components/mix/lobby-realtime";
 import { MixLobbyView } from "@/components/mix/lobby-view";
@@ -96,6 +97,15 @@ export default async function MixLobbyPage({
       (mix.status === "locked" ||
         (!data.archiveSource &&
           withinHours(data.matchStartedAt ?? data.mixAt, 12)));
+    if (canManage && data.discordGuildConnected) {
+      const { data: row, error } = await adminDb()
+        .from("mixes")
+        .select("discord_notices")
+        .eq("id", mix.id)
+        .single();
+      if (error) throw new Error(`Mix notices: ${error.message}`);
+      data.lobbyReturnFailed = lastLobbyReturnFailed(row.discord_notices);
+    }
     let initialPick = 0;
     if (mix.status === "played") {
       const { data: maps, error } = await adminDb()

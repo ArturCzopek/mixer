@@ -139,6 +139,7 @@ export function MixLobbyView({
             avatarUrl: participant.avatarUrl,
             joinedAt: warsawTime(participant.createdAt),
           }))}
+          leetifyBefore={mix.scheduledAt ?? undefined}
           freeSlots={open ? Math.max(0, 10 - count) : 0}
           meSteamId={
             mix.participants.find((player) => player.playerId === viewerId)

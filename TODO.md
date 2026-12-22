@@ -70,11 +70,9 @@ before the first real mix.
 
 **2026-12-22 functional and UX audit (Claude):** findings N1–N12 plus P3s are fixed, see D47
 (functional and UX audit fixes). This also closed two points left open on 2026-11-07: one shared
-lobby list, and enriched stats reaching open pages without a reload (no migration). Still open for
-Artur's decision: (1) the Leetify preview window ends today, while D30 says "30 days before the mix"
-(D35 is ambiguous); (2) the FACEIT webhook claims its lobby-return flag before the Discord move, so a
-failed move is not retried; (3) a removed member cannot be re-added (intentional per M1-3, no UI to
-reopen); (4) the webhook ignores a mix still in voting. Not verified: real Supabase data, real phones, live FACEIT and Discord.
+lobby list, and enriched stats reaching open pages without a reload (no migration). The questions left
+open were answered by Artur and are in D48 (Leetify window, failed lobby return, former members).
+Not verified: real Supabase data, real phones, live FACEIT and Discord.
 
 **2026-11-07 design and functional audit (Claude, impeccable method):** findings F1–F28 plus P3s
 are fixed on `main` in four commits.

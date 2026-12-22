@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { finishedMatch, mixesForMatch } from "./faceit-webhook";
+import {
+  finishedMatch,
+  mixesForMatch,
+  lastLobbyReturnFailed,
+} from "./faceit-webhook";
 
 const steam = (n: number) => `765611980000000${String(n).padStart(2, "0")}`;
 const roster = (from: number, to: number) =>
@@ -78,5 +82,16 @@ describe("mixesForMatch", () => {
         { id: "copy", groupId: "other", lineup: lineup(0) },
       ]),
     ).toEqual(["ours", "copy"]);
+  });
+});
+
+describe("lastLobbyReturnFailed", () => {
+  it("looks only at the latest automatic return", () => {
+    expect(lastLobbyReturnFailed([])).toBe(false);
+    expect(lastLobbyReturnFailed(["locked:v", "returned:a"])).toBe(false);
+    const failed = ["returned:a", "return_failed:a"];
+    expect(lastLobbyReturnFailed(failed)).toBe(true);
+    expect(lastLobbyReturnFailed([...failed, "played"])).toBe(true);
+    expect(lastLobbyReturnFailed([...failed, "returned:b"])).toBe(false);
   });
 });

@@ -260,7 +260,11 @@ export function MixView({
               data.viewerIsAdmin &&
               data.discordGuildConnected &&
               (state === "locked" || state === "played") && (
-                <DiscordVoice mixId={data.mix.id} state={state} />
+                <DiscordVoice
+                  mixId={data.mix.id}
+                  state={state}
+                  returnFailed={data.lobbyReturnFailed}
+                />
               )}
 
             {state === "lobby" && <Lobby />}
@@ -844,6 +848,7 @@ function Lobby() {
         }))}
         freeSlots={data.showcase ? 10 - lobby.length : 0}
         meSteamId={meSteamId}
+        leetifyBefore={data.leetifyBefore}
       />
     </div>
   );
@@ -976,6 +981,7 @@ function VariantBody({
   /** Shown right under the teams, e.g. the vote button. */
   children?: React.ReactNode;
 }) {
+  const { data } = useMix();
   const everyone = [...variant.teamA, ...variant.teamB];
   const focused = everyone.find((p) => p.steamId === focusId) ?? everyone[0];
   return (
@@ -999,7 +1005,11 @@ function VariantBody({
       <div className="lg:[&>details:first-child]:mt-0">
         <Explanation player={focused} everyone={everyone} variant={variant} />
         {showPreview && (
-          <LeetifyPreviewCard key={focused.steamId} player={focused} />
+          <LeetifyPreviewCard
+            key={focused.steamId}
+            player={focused}
+            before={data.leetifyBefore}
+          />
         )}
       </div>
     </div>

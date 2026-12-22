@@ -98,12 +98,15 @@ const en = {
   leetify: {
     title: (live: boolean) =>
       `Leetify · FACEIT, last 30 days${live ? " (live)" : ""}`,
-    previewTitle: (name: string) => `Leetify · ${name} · FACEIT, last 30 days`,
+    previewTitle: (name: string, beforeMix = false) =>
+      `Leetify · ${name} · FACEIT, ${beforeMix ? "30 days before the mix" : "last 30 days"}`,
     noProfile: (name: string) => `${name} has no Leetify profile yet.`,
     notAnswering: (name: string) =>
       `Leetify is not answering for ${name} right now.`,
     privateProfile: "This Leetify profile is private.",
     noRecentFaceit: "No FACEIT matches in the last 30 days.",
+    noFaceitBeforeMix:
+      "Leetify shows no FACEIT matches in the 30 days before the mix.",
     none: (span: string) => `No FACEIT matches ${span}.`,
     matches: (span: string) => `FACEIT matches ${span}`,
     wl: (w: number, l: number, d = 0) => `${w} W ${l} L${d ? ` ${d} D` : ""}`,
@@ -265,6 +268,8 @@ const en = {
   discordVoice: {
     title: "Discord voice",
     hint: "After the knife round, move connected players to their team channels. Return them to the lobby after play.",
+    returnFailed:
+      "The automatic return to the lobby after the last map did not work. Use the button below.",
     teams: "Move teams to channels",
     lobby: "Return players to lobby",
     moved: (count: number) => `Moved ${count} players.`,
@@ -823,8 +828,6 @@ const en = {
       steam: "Enter a valid SteamID64, Steam profile URL or vanity name.",
       notFound: "Steam did not return this player. Check the profile address.",
       steamUnavailable: "Steam is unavailable. Try again shortly.",
-      closed:
-        "This membership is closed. Reopening memberships is not available yet.",
       memberLimit:
         "A group can have at most 100 players, past members included.",
       elo: "Enter a whole number from 600 to 2500, or leave blank.",
@@ -1083,11 +1086,14 @@ const pl: Dict = {
   leetify: {
     title: (live) =>
       `Leetify · FACEIT, ostatnie 30 dni${live ? " (na żywo)" : ""}`,
-    previewTitle: (name) => `Leetify · ${name} · FACEIT, ostatnie 30 dni`,
+    previewTitle: (name, beforeMix = false) =>
+      `Leetify · ${name} · FACEIT, ${beforeMix ? "30 dni przed miksem" : "ostatnie 30 dni"}`,
     noProfile: (name) => `${name} nie ma jeszcze profilu na Leetify.`,
     notAnswering: (name) => `Leetify nie odpowiada teraz dla gracza ${name}.`,
     privateProfile: "Ten profil Leetify jest prywatny.",
     noRecentFaceit: "Brak meczów FACEIT z ostatnich 30 dni.",
+    noFaceitBeforeMix:
+      "Leetify nie pokazuje meczów FACEIT z 30 dni przed miksem.",
     none: (span) => `Brak meczów FACEIT ${span}.`,
     matches: (span) => `meczów FACEIT ${span}`,
     wl: (w, l, d = 0) => `${w} W ${l} P${d ? ` ${d} R` : ""}`,
@@ -1209,6 +1215,8 @@ const pl: Dict = {
   discordVoice: {
     title: "Kanały głosowe Discord",
     hint: "Po nożówce przenieś graczy do kanałów drużyn. Po grze wróć z nimi do lobby.",
+    returnFailed:
+      "Automatyczny powrót do lobby po ostatniej mapie się nie udał. Użyj przycisku poniżej.",
     teams: "Przenieś drużyny na kanały",
     lobby: "Przenieś graczy do lobby",
     moved: (count) => `Przeniesiono graczy: ${count}.`,
@@ -1762,8 +1770,6 @@ const pl: Dict = {
         "Podaj poprawne SteamID64, link do profilu Steam lub własną nazwę z adresu profilu.",
       notFound: "Steam nie zwrócił tego gracza. Sprawdź adres profilu.",
       steamUnavailable: "Steam jest niedostępny. Spróbuj za chwilę.",
-      closed:
-        "To członkostwo jest zamknięte. Ponowne otwieranie nie jest jeszcze dostępne.",
       memberLimit:
         "Grupa może mieć najwyżej 100 graczy, razem z byłymi członkami.",
       elo: "Podaj liczbę całkowitą od 600 do 2500 lub zostaw puste pole.",

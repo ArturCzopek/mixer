@@ -14,6 +14,7 @@ const db = vi.hoisted(() => ({
   update: vi.fn(),
   eq: vi.fn(),
   is: vi.fn(),
+  not: vi.fn(),
   select: vi.fn(),
   single: vi.fn(),
   maybeSingle: vi.fn(),
@@ -141,6 +142,7 @@ describe("roster writes", () => {
   });
   it("refuses a full group before writing the player", async () => {
     db.count = 100;
+    db.maybeSingle.mockResolvedValue({ data: null, error: null });
     expect(
       await addRosterPlayer(GROUP, undefined, form("steam", STEAM)),
     ).toEqual({ error: "memberLimit" });
@@ -152,15 +154,26 @@ describe("roster writes", () => {
       await addRosterPlayer(GROUP, undefined, form("steam", STEAM)),
     ).toEqual({ ok: true, faceitUnavailable: false });
   });
-  it("does not revive a closed membership or its former admin rights", async () => {
+  it("brings back a closed membership as a plain member", async () => {
     db.single
       .mockReset()
       .mockResolvedValueOnce({ data: { id: PLAYER }, error: null })
       .mockResolvedValue({ data: { left_at: "2026-09-20" }, error: null });
+    db.not.mockResolvedValue({ error: null });
     expect(
       await addRosterPlayer(GROUP, undefined, form("steam", STEAM)),
-    ).toEqual({ error: "closed" });
-    expect(db.update).not.toHaveBeenCalled();
+    ).toEqual({ ok: true, faceitUnavailable: false });
+    expect(db.update).toHaveBeenCalledWith(
+      expect.objectContaining({ left_at: null, role: "member" }),
+    );
+    expect(db.not).toHaveBeenCalledWith("left_at", "is", null);
+  });
+  it("lets a full group bring back someone who was already in it", async () => {
+    db.count = 100;
+    expect(
+      await addRosterPlayer(GROUP, undefined, form("steam", STEAM)),
+    ).toEqual({ ok: true, faceitUnavailable: false });
+    expect(db.eq).toHaveBeenCalledWith("player.steam_id", STEAM);
   });
   it.each([
     "https://evil.example/profile",

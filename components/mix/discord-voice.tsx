@@ -8,9 +8,12 @@ import { moveMixDiscordPlayers } from "@/lib/discord/actions";
 export function DiscordVoice({
   mixId,
   state,
+  returnFailed = false,
 }: {
   mixId: string;
   state: "locked" | "played";
+  /** The latest automatic return after a map did not work. */
+  returnFailed?: boolean;
 }) {
   const dict = useT();
   const t = dict.discordVoice;
@@ -22,6 +25,11 @@ export function DiscordVoice({
     <Well className="mt-2.5 p-2">
       <b className="text-gold block text-[13px]">{t.title}</b>
       <p className="text-dim mt-0.5 text-[11px]">{t.hint}</p>
+      {returnFailed && !result && (
+        <p role="status" className="text-alert mt-1 text-[11px]">
+          {t.returnFailed}
+        </p>
+      )}
       <form action={run} className="mt-2 flex flex-wrap gap-1.5">
         {state === "locked" && (
           <VButton

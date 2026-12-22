@@ -82,6 +82,10 @@ export interface MixViewData {
   };
   /** Start of the mix; every "last 30 days" window ends here (D30). */
   mixAt: string;
+  /** End of the 30-day Leetify window; unset means now (the mix has no date or lineup yet). */
+  leetifyBefore?: string;
+  /** Group admins only: the latest automatic return to the Discord lobby failed. */
+  lobbyReturnFailed?: boolean;
   players: ViewPlayer[];
   breakdowns: Record<string, SkillBreakdown>;
   /** Original inputs and source labels captured with each skill snapshot. */
@@ -262,10 +266,11 @@ export function mixVariantViewData(
       ? options.meSteamId
       : (participantIds[0] ?? "");
   const waitingForId = participantIds.find((id) => !voted.has(id)) ?? meId;
-  const mixAt =
+  const leetifyBefore =
     Object.values(breakdowns)[0]?.form.windowTo ??
     page.mix.scheduledAt ??
-    page.mix.createdAt;
+    undefined;
+  const mixAt = leetifyBefore ?? page.mix.createdAt;
   const swapRecords = Array.isArray(page.swapLog) ? page.swapLog : [];
   const swapNames = new Map<string, string>();
   for (const participant of page.participants)
@@ -319,6 +324,7 @@ export function mixVariantViewData(
       waitingForId,
     },
     mixAt,
+    leetifyBefore,
     players,
     breakdowns,
     skillInputs,

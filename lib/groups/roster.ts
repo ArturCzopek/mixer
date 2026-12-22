@@ -14,7 +14,6 @@ export type RosterState =
         | "steam"
         | "notFound"
         | "steamUnavailable"
-        | "closed"
         | "memberLimit"
         | "elo"
         | "unauthorized"
@@ -73,7 +72,17 @@ export async function addRosterPlayer(
     .select("player_id", { count: "exact", head: true })
     .eq("group_id", groupId);
   if (countError) return { error: "failed" };
-  if ((count ?? 0) >= MAX_GROUP_MEMBERS) return { error: "memberLimit" };
+  if ((count ?? 0) >= MAX_GROUP_MEMBERS) {
+    // Someone who was already here takes no new place, so a full group can still bring them back.
+    const { data: known, error: knownError } = await db
+      .from("group_members")
+      .select("player:players!group_members_player_id_fkey!inner(steam_id)")
+      .eq("group_id", groupId)
+      .eq("player.steam_id", profile.steamId)
+      .maybeSingle();
+    if (knownError) return { error: "failed" };
+    if (!known) return { error: "memberLimit" };
+  }
   const { data: player, error: playerError } = await db
     .from("players")
     .upsert(
@@ -102,7 +111,8 @@ export async function addRosterPlayer(
     { onConflict: "group_id,player_id", ignoreDuplicates: true },
   );
   if (insertError) return { error: "failed" };
-  // Reopening closed memberships is not defined by M1-3; never silently restore old admin rights.
+  // Adding someone who left or was removed brings the membership back (D48), always as a plain
+  // member: old admin rights are never restored silently.
   const { data: membership, error: memberError } = await db
     .from("group_members")
     .select("left_at")
@@ -110,7 +120,20 @@ export async function addRosterPlayer(
     .eq("player_id", player.id)
     .single();
   if (memberError || !membership) return { error: "failed" };
-  if (membership.left_at !== null) return { error: "closed" };
+  if (membership.left_at !== null) {
+    const { error: reopenError } = await db
+      .from("group_members")
+      .update({
+        left_at: null,
+        role: "member",
+        added_by: actorId,
+        joined_at: new Date().toISOString(),
+      })
+      .eq("group_id", groupId)
+      .eq("player_id", player.id)
+      .not("left_at", "is", null);
+    if (reopenError) return { error: "failed" };
+  }
   revalidatePath("/", "layout");
   return { ok: true, faceitUnavailable };
 }

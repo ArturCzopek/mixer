@@ -8,6 +8,21 @@ export interface MixNoticeData {
   maps?: { mapName: string | null; scoreA: number; scoreB: number }[];
 }
 
+/** Told once when players could not be brought back after a map; no names = nobody was moved. */
+export function lobbyReturnFailedText(mix: {
+  title: string;
+  url: string;
+  players: string[];
+}): string {
+  return [
+    `⚠️ Could not return ${mix.players.length ? mix.players.join(", ") : "the players"} to the lobby: **${mix.title}**`,
+    "Go back to the lobby channel yourselves, or a group admin can move everyone from the mix page.",
+    mix.url,
+  ]
+    .join("\n")
+    .slice(0, 2000);
+}
+
 /** Text for the group's Discord channel; mentions are disabled when posting. */
 export function mixNoticeText(event: MixNotice, mix: MixNoticeData): string {
   const lines =

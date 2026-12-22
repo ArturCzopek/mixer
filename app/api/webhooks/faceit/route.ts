@@ -2,8 +2,12 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { after } from "next/server";
 import { adminDb } from "@/lib/db/admin";
 import { claimMixFlag } from "@/lib/discord/notify";
-import { moveMixLineup } from "@/lib/discord/voice";
-import { finishedMatch, mixesForMatch } from "@/lib/mix/faceit-webhook";
+import { returnLineupToLobby } from "@/lib/discord/lobby-return";
+import {
+  finishedMatch,
+  mixesForMatch,
+  returnedFlag,
+} from "@/lib/mix/faceit-webhook";
 
 const digest = (value: string) => createHash("sha256").update(value).digest();
 
@@ -29,6 +33,7 @@ export async function POST(request: Request) {
 
   try {
     const db = adminDb();
+    // A mix still in voting is skipped on purpose (D48): its lineup is not final yet.
     // A map ends within hours of the lock; older mixes are never moved automatically.
     const since = new Date(Date.now() - 24 * 3600_000).toISOString();
     const { data: mixes, error } = await db
@@ -84,21 +89,16 @@ export async function POST(request: Request) {
       console.info("FACEIT finish: no matching mix", match.matchId);
     const claimed: typeof mixes = [];
     for (const mix of mixes.filter((item) => mixIds.includes(item.id)))
-      if (await claimMixFlag(mix.id, `returned:${match.matchId}`))
+      if (await claimMixFlag(mix.id, returnedFlag(match.matchId)))
         claimed.push(mix);
     if (!claimed.length) return Response.json({ ignored: true }, { headers });
 
     // Side by side, so a slow or broken Discord server of one group does not delay the others.
     after(() =>
       Promise.all(
-        claimed.map(async (mix) => {
-          const result = await moveMixLineup(
-            mix.group_id,
-            mix.chosen_variant_id,
-            "lobby",
-          );
-          console.info("FACEIT finish: lobby return", match.matchId, result);
-        }),
+        claimed.map((mix) =>
+          returnLineupToLobby(mix, match.matchId, new URL(request.url).origin),
+        ),
       ),
     );
     return Response.json({ ok: true }, { headers });

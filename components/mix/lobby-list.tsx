@@ -25,6 +25,7 @@ export function LobbyList({
   meSteamId,
   pending = false,
   onRemove,
+  leetifyBefore,
 }: {
   players: LobbyPlayer[];
   freeSlots: number;
@@ -32,6 +33,8 @@ export function LobbyList({
   pending?: boolean;
   /** Admin only; the viewer leaves with their own button instead. */
   onRemove?: (steamId: string) => void;
+  /** The mix time, when known: Leetify matches end there. */
+  leetifyBefore?: string;
 }) {
   const t = useT();
   const [focusedId, setFocusedId] = useState<string | null>(null);
@@ -69,7 +72,7 @@ export function LobbyList({
               <button
                 type="button"
                 aria-pressed={on}
-                title={t.leetify.previewTitle(player.name)}
+                title={t.leetify.previewTitle(player.name, !!leetifyBefore)}
                 onClick={() => setFocusedId(player.steamId)}
                 className={cn(
                   "focus-visible:outline-gold min-h-6 min-w-0 flex-1 truncate text-left text-[13px] hover:text-white focus-visible:outline-1",
@@ -124,6 +127,7 @@ export function LobbyList({
         <LeetifyPreviewCard
           key={focused.steamId}
           player={{ steamId: focused.steamId, name: focused.name }}
+          before={leetifyBefore}
         />
       )}
     </>

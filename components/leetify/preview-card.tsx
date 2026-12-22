@@ -14,8 +14,11 @@ type Preview = { privacyMode: boolean; matches: LeetifyMatch[] };
 
 export function LeetifyPreviewCard({
   player,
+  before,
 }: {
   player: { steamId: string; name: string };
+  /** The mix time: the 30-day window ends there (D30), not today. Unset = now. */
+  before?: string;
 }) {
   const t = useT();
   const [preview, setPreview] = useState<Preview | null>(null);
@@ -25,7 +28,9 @@ export function LeetifyPreviewCard({
 
   useEffect(() => {
     const controller = new AbortController();
-    fetch(`/api/leetify/${encodeURIComponent(player.steamId)}?view=preview`, {
+    const query = new URLSearchParams({ view: "preview" });
+    if (before) query.set("to", new Date(before).toISOString());
+    fetch(`/api/leetify/${encodeURIComponent(player.steamId)}?${query}`, {
       signal: controller.signal,
     })
       .then(async (response) => {
@@ -41,7 +46,7 @@ export function LeetifyPreviewCard({
         if (!controller.signal.aborted) setFailed(true);
       });
     return () => controller.abort();
-  }, [player.steamId]);
+  }, [player.steamId, before]);
 
   const pending = preview === null && !failed && !missing;
   const matches = preview?.matches ?? [];
@@ -63,13 +68,15 @@ export function LeetifyPreviewCard({
         : preview?.privacyMode
           ? t.leetify.privateProfile
           : matches.length === 0
-            ? t.leetify.noRecentFaceit
+            ? before
+              ? t.leetify.noFaceitBeforeMix
+              : t.leetify.noRecentFaceit
             : t.leetify.wl(wins, losses, draws);
 
   return (
     <Window
       level={2}
-      title={t.leetify.previewTitle(player.name)}
+      title={t.leetify.previewTitle(player.name, !!before)}
       className="mt-2.5"
     >
       <Well

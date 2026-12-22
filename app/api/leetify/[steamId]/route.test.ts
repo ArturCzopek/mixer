@@ -131,6 +131,22 @@ describe("Leetify route", () => {
     expect(api.getFaceitPlayer).not.toHaveBeenCalled();
   });
 
+  it("ends the preview window at the mix, not today", async () => {
+    const at = async (to: string) =>
+      (
+        await (await GET(request(`preview&to=${to}`), context())).json()
+      ).matches.map((item: { finishedAt: string }) => item.finishedAt);
+    expect(await at("2026-09-10T20:00:00.000Z")).toEqual([
+      "2026-09-01T20:00:00.000Z",
+    ]);
+    // A mix still ahead cannot reach past today.
+    expect(await at("2026-10-20T20:00:00.000Z")).toEqual([
+      "2026-10-01T20:00:00.000Z",
+    ]);
+    const bad = await GET(request("preview&to=yesterday"), context());
+    expect(bad.status).toBe(400);
+  });
+
   it("keeps match data when FACEIT is unavailable and clears stale Leetify FACEIT ranks", async () => {
     api.getFaceitPlayer.mockRejectedValueOnce(
       new Error("upstream unavailable"),

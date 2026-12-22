@@ -463,3 +463,15 @@ Artur asked for a functional and UX audit and approved every fix. Decisions wort
   longer fails the whole search.
 - **One lobby list.** `components/mix/lobby-list.tsx` serves the open lobby, the balancing lobby
   and the showcase.
+
+## D48. Answers to the audit's open questions, Accepted (2026-12-22)
+
+- **Leetify preview window ends at the mix** (confirms D30, amends D35 outside `/demo`): the card shows
+  the 30 days before the lineups were generated, or before the scheduled time. A mix without either
+  yet, and `/demo`, use today.
+- **A failed automatic return to the Discord lobby is not retried.** The group is told instead: a
+  message in its text channel with the names, and a note for admins next to the voice buttons
+  (`return_failed:<match>` in `mixes.discord_notices`).
+- **A former member can be added again.** Adding the same Steam account reopens the membership, also
+  for someone who left on their own. They always return as a plain member. Amends M1-3 and D46.
+- **A FACEIT match that finishes while the mix is still in voting stays ignored** by the webhook.
