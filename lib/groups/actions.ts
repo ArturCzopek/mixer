@@ -94,6 +94,30 @@ export async function updateGroup(
   return { ok: true };
 }
 
+/** Anyone may leave a group they were added to; the membership is closed, never deleted (D18). */
+export async function leaveGroup(groupId: string): Promise<ActionState> {
+  if (!z.uuid().safeParse(groupId).success) return { error: "forbidden" };
+  let playerId: string;
+  try {
+    playerId = (await requireSession()).playerId;
+  } catch (e) {
+    return authError(e);
+  }
+  const { error } = await adminDb()
+    .from("group_members")
+    .update({ left_at: new Date().toISOString() })
+    .eq("group_id", groupId)
+    .eq("player_id", playerId)
+    .is("left_at", null);
+  if (error) {
+    if (error.code === PG_CHECK) return { error: "lastAdmin" };
+    console.error("leaveGroup failed", error);
+    return { error: "failed" };
+  }
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
 export type MemberOp = "promote" | "demote" | "close";
 
 /** Group admins promote/demote admins and close memberships (never deleted, D18). */

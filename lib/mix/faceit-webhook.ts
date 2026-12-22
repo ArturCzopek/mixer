@@ -51,23 +51,29 @@ export function finishedMatch(body: unknown): FinishedMatch | null {
 
 export interface LineupMix {
   id: string;
+  groupId: string;
   /** Each lineup player's identifiers: SteamID64 and FACEIT player id when known. */
   lineup: string[][];
 }
 
 /**
- * The mix whose chosen lineup played this room: at least 8 of its 10 players are in the room
+ * The mixes whose chosen lineup played this room: at least 8 of its 10 players are in the room
  * (a late swap or a stand-in must not block the return). No Club check: Club queue rooms carry the
- * queue's own hub id (S5). Null when none or several qualify.
+ * queue's own hub id (S5). One mix per group: a group where several qualify is skipped, and another
+ * group with the same players can never block this one (each has its own Discord server).
  */
-export function mixForMatch(
+export function mixesForMatch(
   match: FinishedMatch,
   mixes: LineupMix[],
-): string | null {
+): string[] {
   const hits = mixes.filter(
     (mix) =>
       mix.lineup.filter((ids) => ids.some((id) => match.players.has(id)))
         .length >= 8,
   );
-  return hits.length === 1 ? hits[0].id : null;
+  return hits
+    .filter(
+      (mix) => hits.filter((other) => other.groupId === mix.groupId).length < 2,
+    )
+    .map((mix) => mix.id);
 }

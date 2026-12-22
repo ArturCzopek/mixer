@@ -17,6 +17,8 @@ const db = vi.hoisted(() => ({
   select: vi.fn(),
   single: vi.fn(),
   maybeSingle: vi.fn(),
+  /** Read by the head count of memberships. */
+  count: 0,
 }));
 vi.mock("@/lib/auth/server", () => auth);
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
@@ -69,6 +71,7 @@ beforeEach(() => {
   db.from.mockReturnValue(db);
   db.select.mockReturnValue(db);
   db.eq.mockReturnValue(db);
+  db.count = 12;
   db.is.mockReturnValue(db);
   db.update.mockReturnValue(db);
   db.upsert.mockReturnValueOnce(db).mockResolvedValue({ error: null });
@@ -135,6 +138,13 @@ describe("roster writes", () => {
       await addRosterPlayer(GROUP, undefined, form("steam", STEAM)),
     ).toEqual({ ok: true, faceitUnavailable: true });
     expect(db.upsert.mock.calls[0][0]).not.toHaveProperty("faceit_player_id");
+  });
+  it("refuses a full group before writing the player", async () => {
+    db.count = 100;
+    expect(
+      await addRosterPlayer(GROUP, undefined, form("steam", STEAM)),
+    ).toEqual({ error: "memberLimit" });
+    expect(db.upsert).not.toHaveBeenCalled();
   });
   it("accepts players without a FACEIT account", async () => {
     external.faceit.mockResolvedValue(null);

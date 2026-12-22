@@ -108,10 +108,13 @@ const SAFE_BASE = "https://mixer.invalid";
 /**
  * Only same-site relative paths may be used as a post-login redirect. Whitespace and control
  * characters are refused because URL parsing strips them: "/\t/evil.com" would become "//evil.com".
- * The final check resolves the path the way the redirect does and keeps it only if it stays on-site.
+ * The final check resolves the path the way the redirect does and keeps it only if it stays on-site;
+ * "/..//evil.com" resolves to the path "//evil.com", which a relative redirect would leave the site by.
  */
 export function safeNext(next: string | null | undefined): string {
   if (!next || !SAFE_PATH.test(next)) return "/";
   const url = new URL(next, SAFE_BASE);
-  return url.origin === SAFE_BASE ? next : "/";
+  return url.origin === SAFE_BASE && !url.pathname.startsWith("//")
+    ? next
+    : "/";
 }

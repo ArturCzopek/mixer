@@ -83,7 +83,7 @@ begin
     raise exception 'ASSERT: historical provenance was lost';
   end if;
   delete from public.matches where id = v_match_id;
-  if not has_table_privilege('anon', 'public.matches', 'SELECT')
+  if has_table_privilege('anon', 'public.matches', 'SELECT')
      or has_table_privilege('anon', 'public.matches', 'INSERT')
      or has_table_privilege('authenticated', 'public.match_player_stats', 'INSERT')
      or has_table_privilege('authenticated', 'public.match_payloads', 'INSERT')

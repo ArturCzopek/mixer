@@ -168,6 +168,9 @@ describe("Steam OpenID", () => {
     expect(safeNext(null)).toBe("/");
     // URL parsing strips tabs and newlines, so these would resolve to //evil.example.
     expect(safeNext("/\t/evil.example")).toBe("/");
+    // Dot segments collapse, leaving a path that starts with "//".
+    expect(safeNext("/..//evil.example")).toBe("/");
+    expect(safeNext("/%2e%2e//evil.example")).toBe("/");
     expect(safeNext("/\n/evil.example")).toBe("/");
     expect(safeNext("/\r/evil.example")).toBe("/");
     expect(safeNext("/ /evil.example")).toBe("/");

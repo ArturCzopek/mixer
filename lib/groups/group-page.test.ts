@@ -16,6 +16,7 @@ vi.mock("@/components/groups/discord-settings", () => ({
   DiscordSettings: () => null,
 }));
 vi.mock("@/components/groups/member-actions", () => ({
+  LeaveGroup: () => null,
   MemberActions: () => null,
 }));
 vi.mock("@/components/groups/roster-form", () => ({

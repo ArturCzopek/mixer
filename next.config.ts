@@ -1,8 +1,7 @@
 import type { NextConfig } from "next";
 
 // Sent on every response (security audit 2026-11-07). frame-ancestors stops other sites from
-// framing admin buttons (clickjacking); a full script CSP waits for the inline backdrop script and
-// the demo parser's WASM to get nonces.
+// framing admin buttons (clickjacking). Pages get the full CSP with a nonce from proxy.ts.
 const securityHeaders = [
   { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
   { key: "X-Frame-Options", value: "DENY" },

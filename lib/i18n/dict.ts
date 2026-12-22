@@ -493,6 +493,7 @@ const en = {
       alreadyAttached: "A demo is already attached to this map.",
       unauthorized:
         "Only a group member can attach a demo. Sign in and try again.",
+      limit: "This group added too many demos today. Try again tomorrow.",
       forbidden: "You can’t attach a demo to this map.",
       controller:
         "The demo scoreboard does not match this match. Choose the correct complete demo.",
@@ -782,6 +783,9 @@ const en = {
     removeAdmin: "Remove Admin",
     remove: "Remove",
     confirmRemove: (name: string) => `Remove ${name} from the group?`,
+    leave: "Leave Group",
+    confirmLeave:
+      "Leave this group? Your past results stay, and you cannot rejoin later.",
     home: "Home",
     errors: {
       name: "Name: 2 to 60 characters.",
@@ -815,6 +819,8 @@ const en = {
       steamUnavailable: "Steam is unavailable. Try again shortly.",
       closed:
         "This membership is closed. Reopening memberships is not available yet.",
+      memberLimit:
+        "A group can have at most 100 players, past members included.",
       elo: "Enter a whole number from 600 to 2500, or leave blank.",
       unauthorized: "Log in with Steam first.",
       forbidden: "Only group admins can manage the roster.",
@@ -868,6 +874,9 @@ const en = {
       notOpen: "Sign-ups are closed for this mix.",
       notFull: "Ten players must join before balancing starts.",
       result: "Enter a valid score for every map.",
+      mixLimit:
+        "This group has too many mixes: at most 10 active and 20 new ones a day.",
+      duplicate: "One of these FACEIT rooms is already saved in this group.",
       stale: "This mix changed in another browser and has been refreshed.",
       noVariants: "Generate or refresh the three variants before continuing.",
       unauthorized: "Sign in through Steam first.",
@@ -1418,6 +1427,7 @@ const pl: Dict = {
       alreadyAttached: "Do tej mapy jest już dołączone demo.",
       unauthorized:
         "Demo może dołączyć tylko członek grupy. Zaloguj się i spróbuj ponownie.",
+      limit: "Ta grupa dodała dziś za dużo dem. Spróbuj jutro.",
       forbidden: "Nie możesz dołączyć dema do tej mapy.",
       controller:
         "Tabela z dema nie pasuje do tego meczu. Wybierz właściwe, kompletne demo.",
@@ -1702,6 +1712,9 @@ const pl: Dict = {
     removeAdmin: "Zabierz admina",
     remove: "Usuń",
     confirmRemove: (name) => `Usunąć ${name} z grupy?`,
+    leave: "Opuść grupę",
+    confirmLeave:
+      "Opuścić tę grupę? Twoje wyniki zostaną, ale później nie da się wrócić.",
     home: "Start",
     errors: {
       name: "Nazwa: od 2 do 60 znaków.",
@@ -1737,6 +1750,8 @@ const pl: Dict = {
       steamUnavailable: "Steam jest niedostępny. Spróbuj za chwilę.",
       closed:
         "To członkostwo jest zamknięte. Ponowne otwieranie nie jest jeszcze dostępne.",
+      memberLimit:
+        "Grupa może mieć najwyżej 100 graczy, razem z byłymi członkami.",
       elo: "Podaj liczbę całkowitą od 600 do 2500 lub zostaw puste pole.",
       unauthorized: "Najpierw zaloguj się przez Steam.",
       forbidden: "Składem mogą zarządzać tylko admini grupy.",
@@ -1790,6 +1805,9 @@ const pl: Dict = {
       notOpen: "Zapisy do tego miksu są zamknięte.",
       notFull: "Do rozpoczęcia podziału składów potrzeba dziesięciu graczy.",
       result: "Wpisz poprawny wynik każdej mapy.",
+      mixLimit:
+        "Ta grupa ma za dużo miksów: najwyżej 10 aktywnych i 20 nowych dziennie.",
+      duplicate: "Jeden z tych pokoi FACEIT jest już zapisany w tej grupie.",
       stale: "Miks zmienił się w innej przeglądarce i został odświeżony.",
       noVariants: "Wygeneruj trzy warianty albo odśwież stronę.",
       unauthorized: "Najpierw zaloguj się przez Steam.",
