@@ -143,7 +143,7 @@ begin
 
   perform
     id, steam_id, display_name, avatar_url, faceit_player_id, faceit_nickname,
-    discord_user_id, preferred_role, created_at
+    preferred_role, created_at
   from public.players
   where id = '00000000-0000-4000-8000-000000000001';
 
@@ -158,6 +158,15 @@ begin
     from public.players
     where id = '00000000-0000-4000-8000-000000000001';
     raise exception 'ASSERT: anon selected players.last_login_at';
+  exception when insufficient_privilege then
+    null;
+  end;
+
+  begin
+    perform discord_user_id
+    from public.players
+    where id = '00000000-0000-4000-8000-000000000001';
+    raise exception 'ASSERT: anon selected players.discord_user_id';
   exception when insufficient_privilege then
     null;
   end;

@@ -9,7 +9,7 @@ const faceit = vi.hoisted(() => ({
   getPlayerBySteamId: vi.fn(),
 }));
 const state = vi.hoisted(() => ({
-  taken: [] as { faceit_match_id: string }[],
+  taken: [] as { faceit_match_id: string; group: string }[],
 }));
 
 vi.mock("server-only", () => ({}));
@@ -32,6 +32,7 @@ vi.mock("./queries", () => ({
 vi.mock("@/lib/db/admin", () => ({
   adminDb: () => ({
     from: (table: string) => {
+      let taken = state.taken;
       const result = () =>
         table === "players"
           ? [...ids("a"), ...ids("b")].map((id) => ({
@@ -40,7 +41,7 @@ vi.mock("@/lib/db/admin", () => ({
               faceit_player_id: `f-${id}`,
             }))
           : table === "matches"
-            ? state.taken
+            ? taken
             : [];
       const builder: Record<string, unknown> = {
         single: async () => ({
@@ -61,17 +62,13 @@ vi.mock("@/lib/db/admin", () => ({
         then: (resolve: (value: unknown) => unknown) =>
           Promise.resolve({ data: result(), error: null }).then(resolve),
       };
-      for (const name of [
-        "select",
-        "eq",
-        "neq",
-        "gt",
-        "lt",
-        "in",
-        "order",
-        "limit",
-      ])
+      for (const name of ["select", "neq", "gt", "lt", "in", "order", "limit"])
         builder[name] = () => builder;
+      builder.eq = (column: string, value: string) => {
+        if (column === "mix.group_id")
+          taken = taken.filter((row) => row.group === value);
+        return builder;
+      };
       return builder;
     },
   }),
@@ -118,8 +115,11 @@ describe("findMixFaceitCandidates", () => {
     await expect(findMixFaceitCandidates("mix")).rejects.toThrow("down");
   });
 
-  it("does not offer a room already saved for another mix", async () => {
-    state.taken = [{ faceit_match_id: "one" }];
+  it("does not offer a room already saved for another mix of the group", async () => {
+    state.taken = [
+      { faceit_match_id: "one", group: "group" },
+      { faceit_match_id: "two", group: "other-group" },
+    ];
     const found = await findMixFaceitCandidates("mix");
     expect(found.map((room) => room.id)).toEqual(["two"]);
   });

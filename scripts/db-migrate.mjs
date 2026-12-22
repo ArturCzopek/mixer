@@ -104,6 +104,9 @@ if (args.has("--verify")) {
     "players?select=last_login_at",
     "players?select=is_site_admin",
     "groups?select=discord_settings",
+    "players?select=discord_user_id",
+    "mixes?select=balance_config",
+    "match_payloads?select=payload",
   ]) {
     const response = await fetch(`${supabaseUrl}/rest/v1/${path}`, { headers });
     const body = await response.json().catch(() => null);

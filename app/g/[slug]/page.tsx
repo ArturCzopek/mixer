@@ -5,7 +5,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { GroupForm } from "@/components/groups/group-form";
 import { DiscordSettings } from "@/components/groups/discord-settings";
-import { MemberActions } from "@/components/groups/member-actions";
+import { LeaveGroup, MemberActions } from "@/components/groups/member-actions";
 import { AddRosterPlayer, RosterElo } from "@/components/groups/roster-form";
 import { PendingSubmit } from "@/components/vgui/pending-submit";
 import { Badge, ListHead, Well } from "@/components/vgui";
@@ -375,9 +375,11 @@ export default async function GroupPage({
                     ) : (
                       <span>{t.roster.noFaceit}</span>
                     )}
-                    <span>
-                      {t.roster.fallbackElo}: {m.manualElo ?? "—"}
-                    </span>
+                    {canManage && (
+                      <span>
+                        {t.roster.fallbackElo}: {m.manualElo ?? "—"}
+                      </span>
+                    )}
                     <DiscordMemberProfile
                       discordUserId={m.discordUserId}
                       linkedText={t.groups.discordAccount.linked}
@@ -408,6 +410,9 @@ export default async function GroupPage({
                       </form>
                     )}
                   </div>
+                  {m.playerId === session?.playerId && (
+                    <LeaveGroup groupId={group.id} />
+                  )}
                   {canManage && (
                     // Admin controls stay folded per member: fifteen rows of ELO, admin and
                     // remove buttons made the roster unreadable on a phone.

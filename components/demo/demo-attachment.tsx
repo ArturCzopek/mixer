@@ -43,6 +43,7 @@ function actionErrorKey(error: string): DemoErrorKey {
     "invalid",
     "roster",
     "mismatch",
+    "limit",
     "failed",
   ];
   return known.includes(error) ? (error as DemoErrorKey) : "failed";

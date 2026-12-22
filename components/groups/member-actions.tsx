@@ -4,6 +4,7 @@ import { startTransition, useActionState } from "react";
 import { useT } from "@/components/i18n";
 import {
   changeMember,
+  leaveGroup,
   type ActionState,
   type MemberOp,
 } from "@/lib/groups/actions";
@@ -61,6 +62,34 @@ export function MemberActions({
       >
         {t.groups.remove}
       </button>
+    </span>
+  );
+}
+
+/** A player's own way out: any group admin can add any Steam account without asking. */
+export function LeaveGroup({ groupId }: { groupId: string }) {
+  const t = useT();
+  const [state, run, pending] = useActionState(
+    () => leaveGroup(groupId),
+    undefined,
+  );
+  return (
+    <span className="mt-1 flex flex-wrap items-center gap-2">
+      <button
+        type="button"
+        disabled={pending}
+        onClick={() => {
+          if (confirm(t.groups.confirmLeave)) startTransition(run);
+        }}
+        className={cn(small, "text-dim")}
+      >
+        {pending ? t.loading.working : t.groups.leave}
+      </button>
+      {state && "error" in state && (
+        <span role="status" className="text-alert text-[11px]">
+          {t.groups.errors[state.error]}
+        </span>
+      )}
     </span>
   );
 }

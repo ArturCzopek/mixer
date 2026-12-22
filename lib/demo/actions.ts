@@ -170,6 +170,7 @@ async function attachDemoToMatchInternal(
     p_payload: { ...stored, evidence: payload },
   });
   if (error) {
+    if (error.code === "54000") return { error: "limit" };
     if (["23505", "23514", "55000", "42501"].includes(error.code))
       return { error: error.code === "42501" ? "forbidden" : "mismatch" };
     console.error("Demo attach failed", error);

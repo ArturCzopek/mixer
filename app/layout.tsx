@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import "@fontsource/dejavu-sans/400.css";
 import "@fontsource/dejavu-sans/700.css";
 import "./globals.css";
@@ -24,6 +24,7 @@ const RESTORE_BACKDROP = `try{if(!document.cookie.includes("mixer.background=")&
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const lang = await getLang();
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   const backdrop = (await cookies()).get("mixer.background")?.value === "cs16";
   return (
     <html
@@ -33,7 +34,11 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: RESTORE_BACKDROP }} />
+        <script
+          nonce={nonce}
+          suppressHydrationWarning
+          dangerouslySetInnerHTML={{ __html: RESTORE_BACKDROP }}
+        />
       </head>
       <body className="flex min-h-full flex-col">
         <I18nProvider lang={lang}>

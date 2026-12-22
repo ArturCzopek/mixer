@@ -2051,7 +2051,9 @@ function Played({ initialPick }: { initialPick: number }) {
   );
   const viewerCanAttachDemo =
     (data as MixViewData & { viewerCanAttachDemo?: boolean })
-      .viewerCanAttachDemo === true;
+      .viewerCanAttachDemo === true &&
+    // Without a recorded scoreboard the demo would set the ratings, so only an admin may add it.
+    (data.viewerIsAdmin || map?.lines?.length === 10);
   const scoreA = map?.a ?? wonA;
   const scoreB = map?.b ?? wonB;
   const winnerText =

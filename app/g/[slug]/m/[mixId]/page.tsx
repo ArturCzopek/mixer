@@ -88,7 +88,7 @@ export default async function MixLobbyPage({
       groupMembers: group.members,
     });
     data.faceitClubUrl = group.faceitClubUrl;
-    data.viewerCanAttachDemo = membership !== undefined;
+    data.viewerCanAttachDemo = membership !== undefined || canManage;
     data.unlinkedDiscordPlayers = unlinkedDiscordPlayers;
     // Voice controls only until the evening is over, not on old or archived mixes.
     data.discordGuildConnected =

@@ -41,6 +41,8 @@ export type MixActionError =
   | "stale"
   | "noVariants"
   | "result"
+  | "mixLimit"
+  | "duplicate"
   | "unauthorized"
   | "forbidden"
   | "failed";
@@ -51,6 +53,7 @@ const PG_UNIQUE = "23505";
 const PG_FOREIGN_KEY = "23503";
 const PG_CHECK = "23514";
 const PG_STATE = "55000";
+const PG_LIMIT = "54000";
 const uuid = z.uuid();
 
 function authState(action: string, error: unknown): { error: MixActionError } {
@@ -161,6 +164,8 @@ export async function createMix(
   const { data, error } = insertResult.value;
   if (error) {
     if (error.code === PG_CHECK) return { error: "title" };
+    // A DB trigger caps active and daily mixes per group.
+    if (error.code === PG_LIMIT) return { error: "mixLimit" };
     return logFailure("createMix", error);
   }
   if (!data) return logFailure("createMix returned no id", data);
@@ -343,6 +348,11 @@ async function variantRpc(
       return { error: "result" };
     if (action === "recordManualResults" && result.value.error.code === "42501")
       return { error: "forbidden" };
+    if (
+      action === "importFaceitMatches" &&
+      result.value.error.code === PG_UNIQUE
+    )
+      return { error: "duplicate" };
     if (action === "castMixVote" && result.value.error.code === PG_FOREIGN_KEY)
       return { error: "notParticipant" };
     if (result.value.error.code === PG_CHECK) return { error: "noVariants" };
@@ -536,7 +546,7 @@ export async function recordManualResults(
   maps: { mapName: string; scoreA: number; scoreB: number }[],
 ): Promise<MixActionState> {
   if (!uuid.safeParse(mixId).success) return { error: "forbidden" };
-  const parsed = z.array(manualMap).min(1).safeParse(maps);
+  const parsed = z.array(manualMap).min(1).max(30).safeParse(maps);
   if (!parsed.success) return { error: "result" };
   const auth = await authorizedMix("recordManualResults", mixId, "admin");
   if ("error" in auth) return auth;

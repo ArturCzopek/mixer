@@ -155,10 +155,12 @@ export async function findMixFaceitCandidates(
     teamB: chosen.teamB.map((player) => player.steamId),
   });
   if (!found.length) return found;
-  // Two mixes in one evening: a room already saved as the other mix's map is not on offer.
+  // Two mixes in one evening: a room already saved as the other mix's map is not on offer. Another
+  // group may have saved the same room; that does not count (one room per group, D46).
   const { data: taken, error: takenError } = await adminDb()
     .from("matches")
-    .select("faceit_match_id")
+    .select("faceit_match_id, mix:mixes!matches_mix_id_fkey!inner(group_id)")
+    .eq("mix.group_id", mix.group_id)
     .neq("mix_id", mixId)
     .in(
       "faceit_match_id",

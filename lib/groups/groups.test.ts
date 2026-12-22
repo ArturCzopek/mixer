@@ -43,7 +43,8 @@ vi.mock("@/lib/db/admin", () => ({
   }),
 }));
 
-const { createGroup, updateGroup, changeMember } = await import("./actions");
+const { createGroup, updateGroup, changeMember, leaveGroup } =
+  await import("./actions");
 
 const GROUP = "6f1b3c2a-8d4e-4f5a-9b6c-7d8e9f0a1b2c";
 const PLAYER = "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d";
@@ -149,6 +150,18 @@ describe("group actions authorize before writing", () => {
       error: "forbidden",
     });
     expect(auth.requireGroupRole).not.toHaveBeenCalled();
+  });
+
+  it("leaveGroup: closes only the caller's membership and keeps one admin", async () => {
+    expect(await leaveGroup(GROUP)).toEqual({ ok: true });
+    expect(db.calls[0]).toMatchObject({
+      table: "group_members",
+      values: { left_at: expect.any(String) },
+    });
+    db.result.error = { code: "23514", message: "must keep one admin" };
+    expect(await leaveGroup(GROUP)).toEqual({ error: "lastAdmin" });
+    auth.requireSession.mockRejectedValue(new AuthError(401, "login"));
+    expect(await leaveGroup(GROUP)).toEqual({ error: "unauthorized" });
   });
 
   it("changeMember: maps the last-admin DB check to its own error", async () => {

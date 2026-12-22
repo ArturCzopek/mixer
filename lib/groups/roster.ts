@@ -15,6 +15,7 @@ export type RosterState =
         | "notFound"
         | "steamUnavailable"
         | "closed"
+        | "memberLimit"
         | "elo"
         | "unauthorized"
         | "forbidden"
@@ -22,6 +23,9 @@ export type RosterState =
     }
   | { ok: true; faceitUnavailable?: boolean }
   | undefined;
+
+/** Closed memberships count too (db/migrations/20261222230200_abuse_limits.sql). */
+const MAX_GROUP_MEMBERS = 100;
 
 function authError(error: unknown): RosterState {
   if (error instanceof AuthError)
@@ -63,6 +67,13 @@ export async function addRosterPlayer(
     return null;
   });
   const db = adminDb();
+  // Checked before the player row is written; a DB trigger enforces the same cap on memberships.
+  const { count, error: countError } = await db
+    .from("group_members")
+    .select("player_id", { count: "exact", head: true })
+    .eq("group_id", groupId);
+  if (countError) return { error: "failed" };
+  if ((count ?? 0) >= MAX_GROUP_MEMBERS) return { error: "memberLimit" };
   const { data: player, error: playerError } = await db
     .from("players")
     .upsert(

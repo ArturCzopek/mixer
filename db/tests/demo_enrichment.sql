@@ -137,5 +137,27 @@ begin
   if (select stats_origin from public.matches where id = v_match) <> 'demo' then
     raise exception 'ASSERT: demo could not be attached again';
   end if;
+
+  -- Without recorded ratings the demo would set them, so a plain member may not add it.
+  perform public.detach_demo_from_match(v_match, v_actor);
+  v_failed := false;
+  begin
+    perform public.attach_demo_to_match(v_match, v_outsider, v_hash, 'mirage', 1, 0, v_rows, '{}'::jsonb);
+  exception when insufficient_privilege then v_failed := true;
+  end;
+  if not v_failed then raise exception 'ASSERT: member set ratings with a demo'; end if;
+  -- On an official scoreboard a member's demo only fills the gaps.
+  update public.match_player_stats set rating = 0.9 where match_id = v_match;
+  perform public.attach_demo_to_match(v_match, v_outsider, v_hash, 'mirage', 1, 0, v_rows, '{}'::jsonb);
+  if (select count(*) from public.match_player_stats where match_id = v_match
+        and rating = 0.9 and kills = 0 and kast_rounds = 1 and deaths = 1) <> 10
+     or (select stats_origin from public.matches where id = v_match) <> 'demo' then
+    raise exception 'ASSERT: demo replaced official stats';
+  end if;
+  perform public.detach_demo_from_match(v_match, v_actor);
+  if (select count(*) from public.match_player_stats where match_id = v_match
+        and rating = 0.9 and kast_rounds is null) <> 10 then
+    raise exception 'ASSERT: detach did not restore official stats';
+  end if;
 end;
 $$;

@@ -44,6 +44,8 @@ before the first real mix.
 
 ## Owner (Artur)
 
+- [ ] **GitHub repository settings (D46):** Settings → Advanced Security: turn on secret scanning, push
+      protection and Dependabot alerts. Settings → Rules: block force pushes and deletion of `main`.
 - [ ] **S5 FACEIT Club:** Club exists and is linked to the group (2026-09-27); still to do: the private
       queue (D17: private Club queue) and, after the first mix, send the match room link(s) to the partner working with you.
 - [ ] *(optional)* FACEIT developer terms: if you see a clause against storing match stats, tell the partner working with you (D20: FACEIT data policy).

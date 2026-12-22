@@ -26,18 +26,7 @@ const report = {
 };
 
 // Which secrets are visible (names only, never values).
-for (const name of [
-  "FACEIT_API_KEY",
-  "STEAM_WEB_API_KEY",
-  "LEETIFY_API_KEY",
-  "NEXT_PUBLIC_SUPABASE_URL",
-  "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
-  "SUPABASE_SECRET_KEY",
-  "SUPABASE_URL",
-  "SUPABASE_ANON_KEY",
-  "SUPABASE_SERVICE_ROLE_KEY",
-  "SUPABASE_ACCESS_TOKEN",
-]) {
+for (const name of ["FACEIT_API_KEY", "STEAM_WEB_API_KEY", "LEETIFY_API_KEY"]) {
   report.env[name] = Boolean(process.env[name]);
 }
 

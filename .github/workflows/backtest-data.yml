@@ -31,14 +31,17 @@ jobs:
           FACEIT_API_KEY: ${{ secrets.FACEIT_API_KEY }}
           # probe-elo only: field names to the log, nothing written
           LEETIFY_API_KEY: ${{ secrets.LEETIFY_API_KEY }}
-        run: node scripts/backtest-data.mjs "${{ inputs.step }}"
+          STEP: ${{ inputs.step }}
+        run: node scripts/backtest-data.mjs "$STEP"
       - name: Commit fixtures
         if: always()
+        env:
+          STEP: ${{ inputs.step }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add lib/balance/__fixtures__
           if git diff --cached --quiet; then echo "No changes"; exit 0; fi
-          git commit -m "Backtest data: ${{ inputs.step }} [skip ci]"
+          git commit -m "Backtest data: $STEP [skip ci]"
           git pull --rebase origin main
           git push origin HEAD:main

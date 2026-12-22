@@ -3,13 +3,13 @@ import { after } from "next/server";
 import { adminDb } from "@/lib/db/admin";
 import { claimMixFlag } from "@/lib/discord/notify";
 import { moveMixLineup } from "@/lib/discord/voice";
-import { finishedMatch, mixForMatch } from "@/lib/mix/faceit-webhook";
+import { finishedMatch, mixesForMatch } from "@/lib/mix/faceit-webhook";
 
 const digest = (value: string) => createHash("sha256").update(value).digest();
 
 /**
  * FACEIT App Studio webhook (D29, D-3). On `match_status_finished` the mix whose lineup played
- * the room goes back to the Discord lobby, once per FACEIT match. Everything else is ignored.
+ * the room goes back to its group's Discord lobby, once per FACEIT match. Everything else is ignored.
  * App Studio sends the shared secret in the `X-Mixer-Secret` header.
  */
 export async function POST(request: Request) {
@@ -66,10 +66,11 @@ export async function POST(request: Request) {
         }[]
       >();
     if (lineupError) throw lineupError;
-    const mixId = mixForMatch(
+    const mixIds = mixesForMatch(
       match,
       mixes.map((mix) => ({
         id: mix.id,
+        groupId: mix.group_id,
         lineup: rows
           .filter((row) => row.variant_id === mix.chosen_variant_id)
           .map(({ player }) =>
@@ -79,19 +80,27 @@ export async function POST(request: Request) {
           ),
       })),
     );
-    const mix = mixes.find((item) => item.id === mixId);
-    if (!mix) console.info("FACEIT finish: no matching mix", match.matchId);
-    if (!mix || !(await claimMixFlag(mix.id, `returned:${match.matchId}`)))
-      return Response.json({ ignored: true }, { headers });
+    if (!mixIds.length)
+      console.info("FACEIT finish: no matching mix", match.matchId);
+    const claimed: typeof mixes = [];
+    for (const mix of mixes.filter((item) => mixIds.includes(item.id)))
+      if (await claimMixFlag(mix.id, `returned:${match.matchId}`))
+        claimed.push(mix);
+    if (!claimed.length) return Response.json({ ignored: true }, { headers });
 
-    after(async () => {
-      const result = await moveMixLineup(
-        mix.group_id,
-        mix.chosen_variant_id,
-        "lobby",
-      );
-      console.info("FACEIT finish: lobby return", match.matchId, result);
-    });
+    // Side by side, so a slow or broken Discord server of one group does not delay the others.
+    after(() =>
+      Promise.all(
+        claimed.map(async (mix) => {
+          const result = await moveMixLineup(
+            mix.group_id,
+            mix.chosen_variant_id,
+            "lobby",
+          );
+          console.info("FACEIT finish: lobby return", match.matchId, result);
+        }),
+      ),
+    );
     return Response.json({ ok: true }, { headers });
   } catch (error) {
     console.error("FACEIT webhook failed", error);

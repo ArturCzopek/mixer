@@ -11,7 +11,7 @@ Integrity enforced in the database (Phase 1):
 - **1:1 swaps (D39):** `swap_mix_participant` is the single write path for `balancing`, `voting` and `locked`: the leaver must be in the mix and the replacement an active group member not already in it. The transaction removes the leaver's vote, replaces their player ID in the participant row and every variant's same team slot, preserves scores, marks the inherited skill snapshot, and appends `mixes.swap_log`. Direct participant deletes remain guarded by the M1-5 trigger.
 - **Only active group members join a mix:** the same trigger copies the mix's `group_id` and rejects players whose membership is closed; the composite fks make a participant from another group impossible.
 - **Votes:** `(mix_id, voter_id)` references `mix_participants` (only participants vote); `(variant_id, mix_id)` references `variants (id, mix_id)` (only a variant of the same mix). Same composite key pins `mixes.chosen_variant_id` to the mix.
-- **RLS:** enabled on all tables (incl. `groups`, `group_members`); browsers see only published variants and their players. Column grants hide `players.is_site_admin`, `players.last_login_at`, and `groups.discord_settings`; new columns stay private by default. The service role bypasses RLS.
+- **RLS:** enabled on all tables (incl. `groups`, `group_members`); browsers see only published variants and their players. Column grants hide `players.is_site_admin`, `players.last_login_at`, `players.discord_user_id`, `groups.discord_settings` and the balancing inputs on `mixes` (`balance_config`, `swap_log`); new columns stay private by default. Results, stats and payloads are not browser-readable at all (D46). The service role bypasses RLS.
 - **Realtime publication:** `mixes`, `mix_participants`, `variants`, `votes`.
 
 ```mermaid
@@ -137,7 +137,7 @@ and demos are optional sources (D21), so every stats table below is optional per
 |---|---|---|
 | id | uuid pk | |
 | mix_id | uuid fk null | null = standalone upload |
-| map_number | int | 1-based order within a mix; unique with `mix_id` and with `faceit_match_id` |
+| map_number | int | 1-based order within a mix; unique with `mix_id`, at most 30 (D46) |
 | map_name | text null | e.g. `de_mirage`; may be unknown for a manual result |
 | played_at | timestamptz | from FACEIT / demo header / manual |
 | score_a / score_b | smallint | Team A / B as in the locked variant |
@@ -145,13 +145,13 @@ and demos are optional sources (D21), so every stats table below is optional per
 | source | text | `faceit` · `manual` · `demo` (how the result got in; stats may be added later from another source) |
 | stats_origin | text null | `popflash` for historical player lines attached to a manual result; never mislabel a Popflash map as a demo or FACEIT import |
 | source_reference | text null | original source map id, unique within a mix |
-| faceit_match_id | text null | FACEIT room/match id when imported (unique with the map number) |
-| demo_hash | text unique null | dedupe |
+| faceit_match_id | text null | FACEIT room/match id when imported ; once per group, by trigger (D46) |
+| demo_hash | text null | dedupe; once per group, by trigger (D46) |
 | demo_recorder_id | uuid fk players null | whose POV demo |
 | parser_version | text null | so stats can be recomputed after formula changes |
 | uploaded_by | uuid fk players null | null for automated imports |
 
-Browser roles can select results, stats, and payloads but cannot write them. Manual entry uses
+Browser roles can neither read nor write results, stats, and payloads (D46); pages read them on the server. Manual entry uses
 `record_manual_mix_results`: a group admin supplies one or more map scores for a locked mix; the
 database inserts all maps and marks the mix `played` in one transaction. A transition to `played`
 requires at least one stored match. Player stats and payloads can remain absent.

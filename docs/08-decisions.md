@@ -417,13 +417,35 @@ Artur asked for a full security audit and approved every fix. Changes:
   attached before this change can be removed only if they did not replace older stats.
 - `/api/leetify/[steamId]` answers only for SteamIDs in `players` (no quota burning by enumeration).
 - Every response sends `frame-ancestors 'none'`, `X-Frame-Options`, `nosniff`, `Referrer-Policy`,
-  `Permissions-Policy`. A full script CSP is future work (inline backdrop script, demo WASM).
+  `Permissions-Policy`. The full script CSP followed in D46.
 - Session cookies carry `players.session_version`; logout bumps it, which signs the player out on
   every device and makes a copied cookie useless.
 - The publishable key no longer reads `mix_participants.skill_snapshot` or
   `group_members.manual_skill_override` (column grants, like `players`/`groups`).
 - A player may create at most 3 groups (DB trigger; site admins exempt).
 - CI runs with a read-only `GITHUB_TOKEN`.
+
+## D46. Second security audit hardening, Accepted (2026-12-22)
+
+Artur asked for a second full audit and approved every fix. Changes:
+- A FACEIT room or demo is unique **per group**, not across the database, so another group cannot
+  block an import (`matches_source_per_group` trigger). The FACEIT webhook returns one mix per
+  matching group to its own Discord lobby.
+- A demo no longer replaces an official scoreboard (ten recorded ratings): recorded numbers and
+  rating stay, the demo fills only what is missing. Without recorded ratings only a group admin may
+  add a demo, because it would set them. This narrows D23. The balancing algorithm is unchanged;
+  demos attached earlier keep the numbers they set until an admin removes them.
+- Storage caps per group (DB): 10 active mixes, 20 new mixes a day, 30 maps per mix, 100 memberships
+  (closed ones count), 30 demos a day. The Popflash archive import is exempt from the mix caps.
+- A player can leave a group themselves (an admin can add anyone without asking). The membership is
+  closed, not deleted, and closed memberships still cannot be reopened (M1-3).
+- Fallback ELO shows to group admins only.
+- The publishable key reads only what realtime needs: no results, stats, payloads, `balance_config`,
+  `swap_log` or Discord ids.
+- `safeNext` also refuses paths that collapse to `//host`.
+- `proxy.ts` sends a full CSP with a per-request nonce. New inline scripts need that nonce, and new
+  image, script or API hosts must be added in `lib/csp.ts`.
+- `npm audit` is clean; the API spike workflow no longer receives Supabase keys.
 
 ## D47. Functional and UX audit fixes, Accepted (2026-12-22)
 
