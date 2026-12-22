@@ -17,7 +17,10 @@ export default async function Home({ searchParams }: PageProps<"/">) {
       <Window title="mixer">
         <p className="mb-2">{t.home.tagline}</p>
         {login === "failed" && (
-          <Well className="text-dim mb-2 px-2 py-1.5 text-[11px]">
+          <Well
+            role="alert"
+            className="text-alert mb-2 px-2 py-1.5 text-[11px]"
+          >
             {t.home.loginFailed}
           </Well>
         )}
@@ -92,6 +95,14 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                           >
                             {mix.title}
                           </Link>
+                          {mix.status === "voting" && !mix.viewerVoted && (
+                            <Link
+                              href={`/g/${mix.groupSlug}/m/${mix.id}`}
+                              className="text-text inline-flex min-h-6 items-center text-[11px] font-bold underline"
+                            >
+                              {t.home.yourVoteNeeded}
+                            </Link>
+                          )}
                         </div>
                         <span className="text-dim shrink-0 text-[11px]">
                           {t.home.mixStatus[mix.status]}

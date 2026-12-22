@@ -18,6 +18,8 @@ export interface FaceitCandidate extends FaceitRoom {
   /** Null means both orientations match equally well; admin must choose. */
   teamAIsFaction1: boolean | null;
   lineupMismatch: string[];
+  /** Started before voting closed: possibly another mix's map, so never preselected. */
+  startedBeforeLock: boolean;
 }
 
 /** Accept a FACEIT room link or its public match ID, never an arbitrary URL. */
@@ -87,7 +89,11 @@ export function faceitCandidates(
       );
     })
     .sort((a, b) => Date.parse(a.startedAt) - Date.parse(b.startedAt));
-  const first = eligible[0] ? Date.parse(eligible[0].startedAt) : Infinity;
+  // The six-hour evening is measured from the first room after the lock; an earlier room (perhaps
+  // from another mix) must not shorten it.
+  const locked = Date.parse(options.lockedAt);
+  const starts = eligible.map((room) => Date.parse(room.startedAt));
+  const first = starts.find((at) => at >= locked) ?? starts[0] ?? Infinity;
   return eligible.flatMap((room) => {
     if (
       Date.parse(room.startedAt) > first + 6 * 60 * 60_000 ||
@@ -121,6 +127,7 @@ export function faceitCandidates(
         ).size,
         teamAIsFaction1,
         lineupMismatch,
+        startedBeforeLock: Date.parse(room.startedAt) < locked,
       },
     ];
   });

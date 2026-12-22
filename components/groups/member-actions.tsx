@@ -57,7 +57,7 @@ export function MemberActions({
         type="button"
         disabled={pending}
         onClick={() => act("close")}
-        className={cn(small, "text-alert")}
+        className={cn(small, "text-alert enabled:hover:text-white")}
       >
         {t.groups.remove}
       </button>

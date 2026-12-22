@@ -3,9 +3,11 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { browserDb } from "@/lib/db/browser";
+import { useRefreshOnReturn } from "./use-refresh-on-return";
 
 export function LobbyRealtime({ mixId }: { mixId: string }) {
   const router = useRouter();
+  useRefreshOnReturn();
 
   useEffect(() => {
     const client = browserDb();

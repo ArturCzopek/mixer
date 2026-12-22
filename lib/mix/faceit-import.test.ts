@@ -36,6 +36,7 @@ it("maps recorded FACEIT factions, scores and player ratings to the locked A/B l
     coverage: 10,
     teamAIsFaction1: false,
     lineupMismatch: [],
+    startedBeforeLock: false,
   };
   const known = [room.teams.faction1.roster[0], room.teams.faction2.roster[0]];
   const playerIds = new Map(

@@ -6,6 +6,7 @@ import { AuthError } from "@/lib/auth/roles";
 import { requireGroupRole, requireSession } from "@/lib/auth/server";
 import { mixerRating2 } from "@/lib/balance/faceit-rating";
 import { adminDb } from "@/lib/db/admin";
+import { announceResultChange } from "@/lib/mix/touch";
 import { buildDemoStoredData, validateDemoImportPayload } from "./payload";
 
 type Result = { ok: true } | { error: string };
@@ -174,6 +175,7 @@ async function attachDemoToMatchInternal(
     console.error("Demo attach failed", error);
     return { error: "failed" };
   }
+  await announceResultChange(mix.id);
   revalidateDemoPages();
   return { ok: true };
 }
@@ -191,9 +193,9 @@ export async function detachDemoFromMatch(matchId: string): Promise<Result> {
     const db = adminDb();
     const { data: match, error: matchError } = await db
       .from("matches")
-      .select("mix:mixes!matches_mix_id_fkey!inner(group_id)")
+      .select("mix:mixes!matches_mix_id_fkey!inner(id, group_id)")
       .eq("id", matchId)
-      .maybeSingle<{ mix: { group_id: string } }>();
+      .maybeSingle<{ mix: { id: string; group_id: string } }>();
     if (matchError) return { error: "failed" };
     if (!match) return { error: "invalid" };
     try {
@@ -211,6 +213,7 @@ export async function detachDemoFromMatch(matchId: string): Promise<Result> {
       console.error("Demo detach failed", error);
       return { error: "failed" };
     }
+    await announceResultChange(match.mix.id);
     revalidateDemoPages();
     return { ok: true };
   } catch (error) {

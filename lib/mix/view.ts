@@ -1,6 +1,7 @@
 // Plain, serializable data behind the mix page (components/mix/mix-view.tsx). Built on the server:
 // the showcase from lib/showcase/, later the database (M1-5..M1-7).
 
+import { warsawTime } from "./time";
 import type { BalanceConfig, SkillBreakdown, Variant } from "@/lib/balance";
 import type { MatchAward } from "@/lib/awards";
 import type { DemoPlayerStats } from "@/lib/demo/stats";
@@ -45,6 +46,8 @@ export interface ViewLine {
 }
 
 export interface ViewMap {
+  /** A typed-in score with no stats attached: an admin may still correct it. */
+  editable?: boolean;
   id?: string;
   mapName?: string | null;
   teams?: { A: string[]; B: string[] };
@@ -324,11 +327,7 @@ export function mixVariantViewData(
     variants,
     participants: page.participants.map((participant) => ({
       steamId: participant.steamId,
-      joinedAt: new Intl.DateTimeFormat("en-GB", {
-        hour: "2-digit",
-        minute: "2-digit",
-        timeZone: "Europe/Warsaw",
-      }).format(new Date(participant.createdAt)),
+      joinedAt: warsawTime(participant.createdAt),
     })),
     lobbyCount: players.length,
     alwaysTogether,

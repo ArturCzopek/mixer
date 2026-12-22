@@ -89,6 +89,10 @@ vi.mock("@/lib/db/admin", () => ({
           filters[key] = value;
           return builder;
         },
+        is: (key: string, value: unknown) => {
+          filters[key] = value;
+          return builder;
+        },
         maybeSingle: () => Promise.resolve(result()),
         single: () => Promise.resolve(result()),
         then: (
@@ -118,6 +122,7 @@ const {
   swapMixParticipant,
   startMixMatch,
   importFaceitMatches,
+  correctManualResult,
 } = await import("./actions");
 
 const GROUP = "6f1b3c2a-8d4e-4f5a-9b6c-7d8e9f0a1b2c";
@@ -473,6 +478,70 @@ describe("mix action validation and writes", () => {
     };
     expect(await importFaceitMatches(MIX, [room])).toEqual({ ok: true });
     expect(db.rpcCalls).toEqual([]);
+  });
+
+  it("corrects only a typed-in score of a played mix that has no stats attached", async () => {
+    const map = { mapName: " Mirage ", scoreA: 13, scoreB: 11 };
+    db.responses["mixes:select"] = {
+      data: { group_id: GROUP, status: "played", archive_source: null },
+      error: null,
+    };
+    db.responses["matches:update"] = { data: { id: VARIANT }, error: null };
+    expect(await correctManualResult(MIX, VARIANT, map)).toEqual({ ok: true });
+    expect(auth.requireGroupRole).toHaveBeenCalledWith(GROUP, "admin");
+    expect(db.writes[0]).toEqual({
+      table: "matches",
+      op: "update",
+      values: { map_name: "Mirage", score_a: 13, score_b: 11 },
+      filters: {
+        id: VARIANT,
+        mix_id: MIX,
+        source: "manual",
+        stats_origin: null,
+      },
+    });
+    // Open pages listen to the mix, so it is rewritten with its own status.
+    expect(db.writes[1]).toMatchObject({
+      table: "mixes",
+      values: { status: "played" },
+    });
+
+    db.writes.length = 0;
+    db.responses["matches:update"] = { data: null, error: null };
+    expect(await correctManualResult(MIX, VARIANT, map)).toEqual({
+      error: "stale",
+    });
+    expect(db.writes).toHaveLength(1);
+  });
+
+  it("refuses a correction for bad scores, unplayed mixes, archives and non-admins", async () => {
+    const map = { mapName: "", scoreA: 13, scoreB: 11 };
+    expect(
+      await correctManualResult(MIX, VARIANT, { ...map, scoreA: -1 }),
+    ).toEqual({ error: "result" });
+    expect(
+      await correctManualResult(MIX, VARIANT, { ...map, scoreB: NaN }),
+    ).toEqual({ error: "result" });
+    const mix = (status: string, archive_source: string | null) => {
+      db.responses["mixes:select"] = {
+        data: { group_id: GROUP, status, archive_source },
+        error: null,
+      };
+    };
+    mix("locked", null);
+    expect(await correctManualResult(MIX, VARIANT, map)).toEqual({
+      error: "stale",
+    });
+    mix("played", "popflash");
+    expect(await correctManualResult(MIX, VARIANT, map)).toEqual({
+      error: "forbidden",
+    });
+    mix("played", null);
+    auth.requireGroupRole.mockRejectedValue(new AuthError(403, "admin"));
+    expect(await correctManualResult(MIX, VARIANT, map)).toEqual({
+      error: "forbidden",
+    });
+    expect(db.writes).toEqual([]);
   });
 
   it("uses the session identity for votes and the admin for proxy votes", async () => {

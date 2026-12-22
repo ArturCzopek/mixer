@@ -39,7 +39,10 @@ export function GroupPageLayout({
         )}
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px]">
           <div className="min-w-0 space-y-2 pb-3 lg:pb-0">{main}</div>
-          <aside className="border-hi min-w-0 border-t pt-3 lg:border-t-0 lg:border-l lg:pt-1 lg:pl-3">
+          <aside
+            id="members"
+            className="border-hi min-w-0 border-t pt-3 lg:border-t-0 lg:border-l lg:pt-1 lg:pl-3"
+          >
             {members}
           </aside>
         </div>
@@ -118,7 +121,7 @@ export function DiscordMemberProfile({
           target="_blank"
           rel="noopener noreferrer"
           aria-label={profileText}
-          className={groupPageLinkClassName}
+          className={`${groupPageLinkClassName} inline-flex min-h-6 items-center`}
         >
           {profileText}
         </a>

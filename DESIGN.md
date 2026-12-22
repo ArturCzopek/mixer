@@ -220,6 +220,7 @@ Bevelled and literal: they press in.
 - **Pressed:** the bevel inverts, the background drops to olive-window, and the button nudges down 1px without changing size. There is no transition.
 - **Focus:** 1px dotted gold outline, offset 2px.
 - **Disabled:** dim label with the engraved hi text-shadow and a not-allowed cursor.
+- **Danger (`danger`):** the same bevel with an alert-colour label, for actions that cannot be undone in the app (Cancel Mix, remove a demo). White on hover. Leaving a full or open lobby asks for confirmation instead.
 - **Labels:** short verb phrases. Title Case like the old client ("Join Mix", "Vote Variant 1", "Upload Demo").
 
 ### Chips (badges)
@@ -240,14 +241,14 @@ Bevelled and literal: they press in.
 Every text field and select is a sunken well (`sunk`: olive-well with the inverted bevel) with pale text and the dotted gold focus outline. Never a raised bevel, never `outline-none`.
 
 ### Action bar
-The fixed bottom bar (`ActionBar` in `components/vgui`) holds the screen's thumb action on real mixes, not only on `/demo`: Join or Leave in the open lobby, Vote or Move Vote in voting. An error for that action sits on a line above the buttons.
+The fixed bottom bar (`ActionBar` in `components/vgui`) holds the screen's thumb action on real mixes, not only on `/demo`: Join or Leave in the open lobby, Vote or Move Vote in voting, and the FACEIT Club link for participants once the lineup is locked. `/demo` shows the same buttons as a real mix. Content reserves bottom space only when a bar is on screen. An error for that action sits on a line above the buttons.
 
 ### Error pages
 Not-found and failed routes render a VGUI window (`ErrorPanel`) with a status well, Back to mixer and, for errors, Try Again.
 
 ### Navigation
-- **Menu bar:** 12px breadcrumb. "mixer" in bold gold, a dim chevron, the group as a pale link (underline on hover), and the user's name plus an 18px avatar at the right.
-- **Property-sheet tabs:** equal-width raised tabs with no bottom edge, 2px apart, overlapping the sheet by 1px. The active tab is on olive-sheet, bold and pale, and 2px taller. Inactive tabs are on olive-window with dim text. Vote counts sit in gold inside the tab label. Tab switches are instant.
+- **Menu bar:** 12px breadcrumb. "mixer" in bold gold, a dim chevron, the group as a pale link (underline on hover), and the user's name plus an 18px avatar at the right. Below `sm` the account block (name, 1.6 backdrop, language, sign out) folds into a menu under the avatar.
+- **Property-sheet tabs:** equal-width raised tabs with no bottom edge, 2px apart, overlapping the sheet by 1px. The active tab is on olive-sheet, bold and pale, and 2px taller. Inactive tabs are on olive-window with dim text. Vote counts sit in gold inside the tab label, with a ✓ on the viewer's own vote; below 380px they take a second line so they are never cut. Tab switches are instant.
 
 ### Server-Browser List
 A well holding a column header row (olive-window, dim 10px uppercase) and 1px olive-row-divided rows at 4px 6px padding. Rows carry a 20px square avatar in a bevel-lo frame, the name, a dim level, and the skill bar. Tappable rows turn olive-row on hover and gold-deep with white text when selected. Team groups get an olive-window strip with a bold gold uppercase 11px label and the team average in pale at the right.

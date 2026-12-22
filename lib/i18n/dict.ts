@@ -45,6 +45,8 @@ const en = {
     myGroups: "My groups",
     createGroup: "Create group",
     youAreIn: "You are in",
+    yourVoteNeeded: "Waiting for your vote",
+    account: (name: string) => `Account and settings: ${name}`,
     mixStatus: {
       balancing: "Balancing",
       voting: "Voting",
@@ -75,13 +77,10 @@ const en = {
       `Played · ${mapsCount(maps)} · result from ${source}`,
   },
   lists: {
-    playerJoinOrder: "Player · join order",
     player: "Player",
     tapForDetails: " · tap for details",
     skill: "Balance score S",
     showPlayerDetails: (name: string) => `Show ${name}'s balance details`,
-    freeSlot: "free slot",
-    joined: (t: string) => `Joined ${t}`,
     teamA: "Team A",
     teamB: "Team B",
     team: (t: string) => `Team ${t}`,
@@ -91,6 +90,7 @@ const en = {
     aria: "Variants",
     variant: (n: number) => `Variant ${n}`,
     votesSr: (n: number) => `${n} ${n === 1 ? "vote" : "votes"}`,
+    yourVoteSr: "your vote",
     mostEven: "Most even",
     fresh: "Fresh split",
     leading: "Leading",
@@ -247,6 +247,7 @@ const en = {
     tie: (votes: number, others: string) =>
       `${votes} : ${votes} tie with Variant ${others}, drawn at random`,
     and: " and ",
+    yourTeam: (team: string) => `You play in Team ${team}`,
     ofVotes: (v: number) => `${v} of 10 votes`,
     howToPlay: "How to play",
     openClub: "Open the group's FACEIT Club",
@@ -306,7 +307,13 @@ const en = {
         "The evening is called off: ends the mix for good without a result. It cannot be reopened.",
     },
     resultHint: "Add every map from this evening. The map name is optional.",
-    resultConfirm: "Save these scores and mark the mix as played?",
+    resultConfirm:
+      "Save these scores and mark the mix as played? You can still correct a score on its map later, but not add or remove maps.",
+    correctResult: "Correct this result",
+    correctHint:
+      "Only while the map has no FACEIT or demo stats. The Discord notice already sent stays as it was.",
+    saveCorrection: "Save correction",
+    mapNameLabel: "Map (optional)",
     mapName: (number: number) => `Map ${number} (optional)`,
     teamA: "Team A",
     teamB: "Team B",
@@ -327,6 +334,8 @@ const en = {
     faceitMismatch: (count: number) =>
       `${count} lineup differences · check before importing`,
     faceitLineupOk: "Lineup matches",
+    faceitBeforeLock:
+      "Started before voting closed. Tick it only if it belongs to this mix.",
     faceitAmbiguous:
       "Teams cannot be mapped safely; enter this score manually.",
     faceitOpenRoom: "Open FACEIT room",
@@ -580,15 +589,12 @@ const en = {
       "Both teams took a map. The rematch practically books itself.",
   },
   actions: {
-    share: "Share",
     join: "Join Mix",
     vote: (n: number) => `Vote Variant ${n}`,
     yourVote: (n: number) => `Your Vote: Variant ${n}`,
     moveVote: (n: number) => `Move Vote to Variant ${n}`,
     savingVote: "Saving vote…",
     faceitClub: "FACEIT Club",
-    uploadDemo: "Upload Demo",
-    fullScoreboard: "Full Scoreboard",
   },
   groups: {
     switcher: "Groups",
@@ -851,6 +857,8 @@ const en = {
     joinOrderNote: "Players appear in the order they joined.",
     join: "Join Mix",
     leave: "Leave Mix",
+    leaveConfirm:
+      "Leave this mix? Someone else can take your slot, and you would rejoin at the end of the list.",
     addPlayer: "Add group member",
     add: "Add Player",
     remove: "Remove",
@@ -1012,6 +1020,8 @@ const pl: Dict = {
     myGroups: "Moje grupy",
     createGroup: "Utwórz grupę",
     youAreIn: "Jesteś zapisany",
+    yourVoteNeeded: "Czekamy na Twój głos",
+    account: (name) => `Konto i ustawienia: ${name}`,
     mixStatus: {
       balancing: "Balansowanie",
       voting: "Głosowanie",
@@ -1043,13 +1053,10 @@ const pl: Dict = {
       `Rozegrany · ${maps} ${plural(maps, "mapa", "mapy", "map")} · wynik z ${source}`,
   },
   lists: {
-    playerJoinOrder: "Gracz · kolejność zapisów",
     player: "Gracz",
     showPlayerDetails: (name) => `Pokaż szczegóły balansu gracza ${name}`,
     tapForDetails: " · kliknij po szczegóły",
     skill: "Wynik balansu S",
-    freeSlot: "wolne miejsce",
-    joined: (t) => `Dołączył o ${t}`,
     teamA: "Drużyna A",
     teamB: "Drużyna B",
     team: (t) => `Drużyna ${t}`,
@@ -1059,6 +1066,7 @@ const pl: Dict = {
     aria: "Warianty",
     variant: (n) => `Wariant ${n}`,
     votesSr: (n) => `${n} ${plural(n, "głos", "głosy", "głosów")}`,
+    yourVoteSr: "Twój głos",
     mostEven: "Najrówniejszy",
     fresh: "Świeży podział",
     leading: "Prowadzi",
@@ -1174,6 +1182,7 @@ const pl: Dict = {
     tie: (votes, others) =>
       `remis ${votes} : ${votes} z wariantem ${others}, rozstrzygnięty losowo`,
     and: " i ",
+    yourTeam: (team) => `Grasz w drużynie ${team}`,
     ofVotes: (v) => `${v} z 10 głosów`,
     howToPlay: "Jak gramy",
     openClub: "Otwórz klub grupy na FACEIT",
@@ -1233,7 +1242,13 @@ const pl: Dict = {
         "Wieczór odwołany: kończy miks na dobre, bez wyniku. Nie da się go przywrócić.",
     },
     resultHint: "Dodaj wszystkie rozegrane mapy. Nazwa mapy jest opcjonalna.",
-    resultConfirm: "Zapisać wyniki i oznaczyć miks jako rozegrany?",
+    resultConfirm:
+      "Zapisać wyniki i oznaczyć miks jako rozegrany? Wynik mapy poprawisz potem przy tej mapie, ale nie dodasz ani nie usuniesz map.",
+    correctResult: "Popraw ten wynik",
+    correctHint:
+      "Tylko dopóki mapa nie ma statystyk z FACEIT lub dema. Wysłana już wiadomość na Discordzie się nie zmieni.",
+    saveCorrection: "Zapisz poprawkę",
+    mapNameLabel: "Mapa (opcjonalnie)",
     mapName: (number: number) => `Mapa ${number} (opcjonalnie)`,
     teamA: "Drużyna A",
     teamB: "Drużyna B",
@@ -1254,6 +1269,8 @@ const pl: Dict = {
     faceitMismatch: (count) =>
       `${count} różnic w składzie · sprawdź przed importem`,
     faceitLineupOk: "Skład pasuje",
+    faceitBeforeLock:
+      "Zaczęty przed zamknięciem głosowania. Zaznacz tylko, jeśli to mapa z tego miksa.",
     faceitAmbiguous: "Nie da się pewnie przypisać drużyn; wpisz wynik ręcznie.",
     faceitOpenRoom: "Otwórz pokój FACEIT",
     faceitRoomRejected:
@@ -1504,15 +1521,12 @@ const pl: Dict = {
       "Obie drużyny wzięły mapę. Rewanż praktycznie umawia się sam.",
   },
   actions: {
-    share: "Udostępnij",
     join: "Dołącz",
     vote: (n) => `Głosuj na wariant ${n}`,
     yourVote: (n) => `Twój głos: wariant ${n}`,
     moveVote: (n) => `Przenieś głos na wariant ${n}`,
     savingVote: "Zapisywanie głosu…",
     faceitClub: "Klub FACEIT",
-    uploadDemo: "Wrzuć demo",
-    fullScoreboard: "Pełna tabela",
   },
   groups: {
     switcher: "Grupy",
@@ -1773,6 +1787,8 @@ const pl: Dict = {
     joinOrderNote: "Gracze są pokazani w kolejności zapisów.",
     join: "Dołącz do miksu",
     leave: "Wypisz się",
+    leaveConfirm:
+      "Wypisać się z miksu? Ktoś inny może zająć Twoje miejsce, a po powrocie trafisz na koniec listy.",
     addPlayer: "Dodaj członka grupy",
     add: "Dodaj gracza",
     remove: "Usuń",

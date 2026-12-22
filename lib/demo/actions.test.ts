@@ -6,6 +6,7 @@ vi.mock("@/lib/auth/server", () => ({
   requireGroupRole: vi.fn(),
 }));
 vi.mock("@/lib/db/admin", () => ({ adminDb: vi.fn() }));
+vi.mock("@/lib/mix/touch", () => ({ announceResultChange: vi.fn() }));
 vi.mock("./stats", () => ({
   calculateDemoStats: vi.fn(),
   summarizeDemoRounds: vi.fn(() => []),

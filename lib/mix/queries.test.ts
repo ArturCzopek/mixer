@@ -80,6 +80,7 @@ describe("mapHomeMixes", () => {
           groupName: "Other Crew",
           status: "balancing",
           voteCount: 0,
+          viewerVoted: false,
         },
         {
           id: "voting",
@@ -88,6 +89,7 @@ describe("mapHomeMixes", () => {
           groupName: "The Crew",
           status: "voting",
           voteCount: 2,
+          viewerVoted: true,
         },
         {
           id: "locked",
@@ -96,6 +98,7 @@ describe("mapHomeMixes", () => {
           groupName: "The Crew",
           status: "locked",
           voteCount: 0,
+          viewerVoted: false,
         },
       ],
     });

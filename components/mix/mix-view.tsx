@@ -8,6 +8,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { DiscordMissing } from "./discord-missing";
 import { DiscordVoice } from "./discord-voice";
+import { LobbyList } from "./lobby-list";
 import { LeetifyPreviewCard } from "@/components/leetify/preview-card";
 import { resultQuip } from "@/lib/mix/result-quip";
 import { useRouter } from "next/navigation";
@@ -51,6 +52,7 @@ import {
   castMixVote,
   castProxyMixVote,
   closeMixVoting,
+  correctManualResult,
   findFaceitMatches,
   generateMixVariants,
   importFaceitMatches,
@@ -69,6 +71,7 @@ type Player = ViewPlayer;
 type Line = Omit<ViewLine, "steamId"> & { player: Player };
 type MapResult = {
   id?: string;
+  editable?: boolean;
   map: string;
   mapName?: string | null;
   a: number;
@@ -114,8 +117,11 @@ function resolve(data: MixViewData, groupSlug?: string) {
     ...m,
     lines: lines(m.lines),
   }));
+  // Without a participant `meId` falls back to the first player, who is not the viewer.
+  const meSteamId = data.viewerCanVote === false ? null : data.mix.meId;
   return {
     data,
+    meSteamId,
     profileHref: (steamId: string) =>
       groupSlug ? `/g/${groupSlug}/p/${steamId}` : null,
     now: new Date(data.mixAt),
@@ -187,10 +193,11 @@ export function MixView({
     minute: "2-digit",
     timeZone: "Europe/Warsaw",
   }).format(new Date(data.mixAt));
+  // Open on the viewer's own vote: opening on variant 1 made "Move Vote" the loudest button.
   const [variantNo, setVariantNo] = React.useState(
-    data.variants[0]?.number ?? 1,
+    mix.myVote ?? data.variants[0]?.number ?? 1,
   );
-  const [focusId, setFocusId] = React.useState(data.mix.meId);
+  const [focusId, setFocusId] = React.useState(mix.meSteamId ?? "");
   const [previewSelected, setPreviewSelected] = React.useState(false);
   const selectPlayer = (id: string) => {
     setFocusId(id);
@@ -201,24 +208,37 @@ export function MixView({
     : (mix.variants[0]?.number ?? 1);
   const variant = mix.variants.find((v) => v.number === activeVariantNo);
   const count = state === "lobby" ? mix.lobby.length : 10;
+  const canVoteNow =
+    state === "voting" && !!data.viewerCanVote && !!variant?.id;
+  const clubUrl =
+    state === "locked" && mix.meSteamId !== null ? data.faceitClubUrl : null;
+  const hasBar = data.showcase
+    ? state !== "played" && state !== "balancing"
+    : canVoteNow || !!clubUrl;
 
   return (
     <MixContext.Provider value={mix}>
-      <main className="mx-auto flex w-full max-w-[460px] flex-1 flex-col pb-[76px] md:max-w-[760px] lg:max-w-[1180px]">
+      <main
+        className={cn(
+          "mx-auto flex w-full max-w-[460px] flex-1 flex-col md:max-w-[760px] lg:max-w-[1180px]",
+          hasBar ? "pb-[76px]" : "pb-6",
+        )}
+      >
         <div className="px-2">
           {groupSlug && (
             <p className="text-dim mb-2 text-xs">
               <Link href={`/g/${groupSlug}`}>{data.mix.group}</Link>
               <span aria-hidden="true"> › </span>
               {t.groups.mix}
+              {!data.archiveSource && ` #${data.mix.number}`}
             </p>
           )}
           {data.showcase && <ShowcaseNote />}
           <Window
             title={
-              data.archiveSource && data.mix.title
-                ? data.mix.title
-                : t.mix.title(data.mix.number, when)
+              // The admin's title is the only place the start time is written; `mixAt` is when the
+              // variants were generated, so it must never stand in for it on a real mix.
+              data.mix.title ?? t.mix.title(data.mix.number, when)
             }
             right={
               data.archiveSource ? undefined : (
@@ -268,11 +288,18 @@ export function MixView({
                     label: (
                       <>
                         {t.variants.variant(v.number)}{" "}
-                        <span aria-hidden className="text-gold font-bold">
+                        {/* The narrowest phones get two lines: count and check must not be cut. */}
+                        <span
+                          aria-hidden
+                          className="text-gold font-bold max-[379px]:block"
+                        >
                           {v.votes}
+                          {v.number === mix.myVote && " ✓"}
                         </span>
                         <span className="sr-only">
                           , {t.variants.votesSr(v.votes)}
+                          {v.number === mix.myVote &&
+                            `, ${t.variants.yourVoteSr}`}
                         </span>
                       </>
                     ),
@@ -316,10 +343,22 @@ export function MixView({
         {data.showcase && (
           <ShowcaseActionBar state={state} variantNo={activeVariantNo} />
         )}
-        {state === "voting" &&
-          !data.showcase &&
-          data.viewerCanVote &&
-          variant?.id && <VoteButton variant={variant} myVote={mix.myVote} />}
+        {!data.showcase && canVoteNow && variant && (
+          <VoteButton variant={variant} myVote={mix.myVote} />
+        )}
+        {!data.showcase && clubUrl && (
+          <ActionBar>
+            <a
+              href={clubUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="bevel bg-sheet text-gold hover:bg-hover flex flex-1 items-center justify-center gap-1.5 px-3 py-2.5 text-[13px] font-bold no-underline hover:text-white"
+            >
+              {t.actions.faceitClub}
+              <ExternalLink className="size-3.5" aria-hidden />
+            </a>
+          </ActionBar>
+        )}
       </main>
     </MixContext.Provider>
   );
@@ -543,7 +582,7 @@ function VariantAdminControls() {
           {pending === "reopen" ? t.admin.reopening : t.lobby.reopen}
         </VButton>
         <VButton
-          className="text-alert"
+          danger
           disabled={isPending}
           onClick={() => {
             if (window.confirm(t.lobby.cancelConfirm))
@@ -717,30 +756,27 @@ function PlayerProfileName({
 
 function PlayerRow({
   player,
-  index,
-  joinedAt,
   selected,
   onSelect,
 }: {
   player: Player;
-  index?: number;
-  /** Join time (lobby tooltip); the lobby lists players in join order. */
-  joinedAt?: string;
   selected?: boolean;
   onSelect?: () => void;
 }) {
-  const { data, skill } = useMix();
+  const { data, skill, meSteamId } = useMix();
   const t = useT();
+  const isMe = player.steamId === meSteamId;
   const hasSkill = data.breakdowns[player.steamId] !== undefined;
   return (
     <div
-      title={joinedAt ? t.lists.joined(joinedAt) : undefined}
       className={cn(
         "border-row relative grid w-full items-center gap-2 border-b px-1.5 py-1 text-left",
         hasSkill ? "grid-cols-[1fr_46%]" : "grid-cols-[1fr]",
         selected
           ? "bg-gold-deep text-white"
-          : onSelect &&
+          : isMe && !onSelect
+            ? "bg-row"
+            : onSelect &&
               // Dim text is only 3.9:1 on the hover fill, so it brightens with the row.
               "hover:bg-hover [&:hover_.text-dim]:text-text",
       )}
@@ -749,7 +785,6 @@ function PlayerRow({
         <button
           type="button"
           onClick={onSelect}
-          title={joinedAt ? t.lists.joined(joinedAt) : undefined}
           aria-label={t.lists.showPlayerDetails(player.name)}
           aria-pressed={selected}
           className="focus-visible:outline-gold absolute inset-0 z-0 cursor-pointer"
@@ -761,11 +796,6 @@ function PlayerRow({
           onSelect && "pointer-events-none",
         )}
       >
-        {index !== undefined && (
-          <span className="text-dim w-4 shrink-0 text-right text-[11px]">
-            {index}
-          </span>
-        )}
         <Avatar player={player} />
         <PlayerProfileName
           player={player}
@@ -779,10 +809,15 @@ function PlayerRow({
             {player.level}
           </span>
         )}
-        {joinedAt && (
-          <span className="text-dim ml-auto shrink-0 text-[10px] tabular-nums">
-            {joinedAt}
-          </span>
+        {isMe && (
+          <b
+            className={cn(
+              "shrink-0 text-[11px]",
+              selected ? "text-white" : "text-gold",
+            )}
+          >
+            {t.tally.you}
+          </b>
         )}
       </span>
       {hasSkill && (
@@ -797,42 +832,20 @@ function PlayerRow({
 }
 
 function Lobby() {
-  const { data, lobby } = useMix();
-  const t = useT();
-  const slots: ((typeof lobby)[number] | null)[] = [
-    ...lobby,
-    ...Array(10 - lobby.length).fill(null),
-  ];
+  const { data, lobby, meSteamId } = useMix();
   return (
-    <Well className="mt-2.5">
-      <ListHead>
-        <span className="flex-1 pl-6">{t.lists.playerJoinOrder}</span>
-        {Object.keys(data.breakdowns).length > 0 && (
-          <span className="w-[46%]">{t.lists.skill}</span>
-        )}
-      </ListHead>
-      <div className="md:divide-row md:grid md:grid-flow-col md:grid-cols-2 md:grid-rows-5 md:divide-x">
-        {slots.map((p, i) =>
-          p ? (
-            <PlayerRow
-              key={p.player.steamId}
-              player={p.player}
-              index={i + 1}
-              joinedAt={p.joinedAt}
-            />
-          ) : (
-            <div
-              key={`free-${i}`}
-              className="border-row text-dim flex items-center gap-2 border-b px-1.5 py-1"
-            >
-              <span className="w-4 text-right text-[11px]">{i + 1}</span>
-              <span className="border-hi/60 inline-block size-5 border border-dashed" />
-              <span className="italic">{t.lists.freeSlot}</span>
-            </div>
-          ),
-        )}
-      </div>
-    </Well>
+    <div className="mt-2.5">
+      <LobbyList
+        players={lobby.map(({ player, joinedAt }) => ({
+          steamId: player.steamId,
+          name: player.name,
+          avatarUrl: player.avatar,
+          joinedAt,
+        }))}
+        freeSlots={data.showcase ? 10 - lobby.length : 0}
+        meSteamId={meSteamId}
+      />
+    </div>
   );
 }
 
@@ -978,7 +991,7 @@ function VariantBody({
           teamA={variant.teamA}
           teamB={variant.teamB}
           order="skill"
-          focusId={focused.steamId}
+          focusId={focusId}
           onFocus={onFocus}
         />
         {children}
@@ -1349,17 +1362,27 @@ function Tally() {
 }
 
 function Locked() {
-  const { winner, outcome, real, data, nameOf } = useMix();
+  const { winner, outcome, real, data, nameOf, meSteamId } = useMix();
   const t = useT();
   const lockedWinner = winner!;
+  const myTeam = lockedWinner.teamA.some((p) => p.steamId === meSteamId)
+    ? "A"
+    : lockedWinner.teamB.some((p) => p.steamId === meSteamId)
+      ? "B"
+      : null;
   const voterNames = lockedWinner.voters.map(nameOf).join(", ");
   const tie = outcome.tied.length > 1;
   const winningVotes = data.winningVotes ?? lockedWinner.votes;
   return (
     <div className="mt-2.5 lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-3">
       <div>
-        <Well className="mb-2 flex items-baseline gap-2 px-2 py-1.5">
-          <b className="text-gold text-[16px]">
+        {myTeam && (
+          <p className="text-gold mb-2 px-0.5 text-[16px] font-bold">
+            {t.locked.yourTeam(myTeam)}
+          </p>
+        )}
+        <Well className="mb-2 flex flex-wrap items-baseline gap-x-2 px-2 py-1.5">
+          <b className="text-text text-[13px]">
             {t.locked.won(lockedWinner.number)}
           </b>
           <span className="text-dim text-[11px]">
@@ -1585,7 +1608,7 @@ function VotingAdminPanel({ state }: { state: "voting" | "locked" }) {
         )}
         {canCancel && (
           <VButton
-            className="text-alert"
+            danger
             disabled={pending}
             onClick={() => {
               if (window.confirm(t.lobby.cancelConfirm))
@@ -1804,7 +1827,12 @@ function FaceitImportPanel({
         setCandidates(result.candidates);
         setSelected(
           result.candidates
-            .filter((candidate) => candidate.teamAIsFaction1 !== null)
+            // A room from before the lock may be another mix's: the admin ticks it knowingly.
+            .filter(
+              (candidate) =>
+                candidate.teamAIsFaction1 !== null &&
+                !candidate.startedBeforeLock,
+            )
             .map((candidate) => candidate.id),
         );
         if (
@@ -1906,6 +1934,11 @@ function FaceitImportPanel({
                       ? t.admin.faceitMismatch(candidate.lineupMismatch.length)
                       : t.admin.faceitLineupOk}
                   </span>
+                  {candidate.startedBeforeLock && (
+                    <span className="text-text block">
+                      {t.admin.faceitBeforeLock}
+                    </span>
+                  )}
                   {candidate.teamAIsFaction1 === null && (
                     <span className="text-alert block">
                       {t.admin.faceitAmbiguous}
@@ -2265,6 +2298,13 @@ function Played({ initialPick }: { initialPick: number }) {
             />
           </div>
         )}
+        {map?.editable && map.id && data.viewerIsAdmin && !data.showcase && (
+          <CorrectResult
+            key={`correct-${map.id}-${map.a}-${map.b}-${map.mapName ?? ""}`}
+            mixId={data.mix.id}
+            map={{ ...map, id: map.id }}
+          />
+        )}
         {map?.demo && map.id && data.viewerIsAdmin && !data.showcase && (
           <DemoDetach key={`detach-${map.id}`} matchId={map.id} />
         )}
@@ -2362,6 +2402,115 @@ function Played({ initialPick }: { initialPick: number }) {
           </Well>
         )}
     </div>
+  );
+}
+
+/** Admin fix for a typo in one typed-in map score; closed once FACEIT or a demo adds stats. */
+function CorrectResult({
+  mixId,
+  map,
+}: {
+  mixId: string;
+  map: { id: string; mapName?: string | null; a: number; b: number };
+}) {
+  const t = useT();
+  const router = useRouter();
+  const [open, setOpen] = React.useState(false);
+  const [values, setValues] = React.useState({
+    mapName: map.mapName ?? "",
+    scoreA: String(map.a),
+    scoreB: String(map.b),
+  });
+  const [pending, setPending] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  const field = (key: keyof typeof values) => ({
+    value: values[key],
+    disabled: pending,
+    onChange: (event: React.ChangeEvent<HTMLInputElement>) =>
+      setValues((current) => ({ ...current, [key]: event.target.value })),
+  });
+  const save = async () => {
+    setPending(true);
+    setError(null);
+    try {
+      const result = await correctManualResult(mixId, map.id, {
+        mapName: values.mapName,
+        scoreA: Number(values.scoreA),
+        scoreB: Number(values.scoreB),
+      });
+      if (result && "error" in result) {
+        setError(t.lobby.errors[result.error]);
+        if (result.error === "stale") router.refresh();
+      } else {
+        setOpen(false);
+        router.refresh();
+      }
+    } catch {
+      setError(t.lobby.errors.failed);
+    } finally {
+      setPending(false);
+    }
+  };
+  if (!open)
+    return (
+      <VButton
+        type="button"
+        className="mt-2 px-2 py-1.5 text-[11px]"
+        onClick={() => setOpen(true)}
+      >
+        {t.admin.correctResult}
+      </VButton>
+    );
+  return (
+    <Well className="mt-2 p-2 text-[11px]">
+      <form
+        className="flex flex-wrap items-end gap-1.5"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void save();
+        }}
+      >
+        <label>
+          <span className="text-dim mb-0.5 block">{t.admin.mapNameLabel}</span>
+          <input
+            className="sunk text-text w-32 px-2 py-1.5"
+            maxLength={60}
+            {...field("mapName")}
+          />
+        </label>
+        {(["scoreA", "scoreB"] as const).map((team) => (
+          <label key={team}>
+            <span className="text-dim mb-0.5 block">
+              {team === "scoreA" ? t.admin.teamA : t.admin.teamB}
+            </span>
+            <input
+              type="number"
+              min={0}
+              max={32767}
+              required
+              className="sunk text-text w-16 px-2 py-1.5"
+              {...field(team)}
+            />
+          </label>
+        ))}
+        <VButton primary type="submit" disabled={pending}>
+          {pending ? t.loading.working : t.admin.saveCorrection}
+        </VButton>
+        <VButton
+          type="button"
+          disabled={pending}
+          onClick={() => setOpen(false)}
+        >
+          {t.demo.cancel}
+        </VButton>
+      </form>
+      <p className="text-dim mt-1.5">{t.admin.correctHint}</p>
+      {error && (
+        <p role="alert" className="text-alert mt-1.5">
+          {error}
+        </p>
+      )}
+    </Well>
   );
 }
 
@@ -2627,6 +2776,7 @@ function playedQuip(
   return t.quips.boring(mvp.player.name);
 }
 
+/** The showcase shows exactly the bars a real mix has; the buttons are inert there. */
 function ShowcaseActionBar({
   state,
   variantNo,
@@ -2636,54 +2786,29 @@ function ShowcaseActionBar({
 }) {
   const { myVote } = useMix();
   const t = useT();
+  if (state === "played" || state === "balancing") return null;
   return (
     <ActionBar>
-      <>
-        {state === "lobby" && (
+      <VButton
+        primary
+        className="flex flex-1 items-center justify-center gap-1.5"
+        disabled={state === "voting" && myVote === variantNo}
+      >
+        {state === "lobby" ? (
+          t.actions.join
+        ) : state === "locked" ? (
           <>
-            <VButton className="flex-1">{t.actions.share}</VButton>
-            <VButton primary className="flex-[2]">
-              {t.actions.join}
-            </VButton>
+            {t.actions.faceitClub}
+            <ExternalLink className="size-3.5" aria-hidden />
           </>
+        ) : myVote === variantNo ? (
+          t.actions.yourVote(variantNo)
+        ) : myVote === null ? (
+          t.actions.vote(variantNo)
+        ) : (
+          t.actions.moveVote(variantNo)
         )}
-        {state === "voting" && (
-          <>
-            <VButton className="flex-1">{t.actions.share}</VButton>
-            <VButton
-              primary
-              className="flex-[2]"
-              disabled={myVote === variantNo}
-            >
-              {myVote === variantNo
-                ? t.actions.yourVote(variantNo)
-                : myVote === null
-                  ? t.actions.vote(variantNo)
-                  : t.actions.moveVote(variantNo)}
-            </VButton>
-          </>
-        )}
-        {state === "locked" && (
-          <>
-            <VButton className="flex-1">{t.actions.share}</VButton>
-            <VButton
-              primary
-              className="flex flex-[2] items-center justify-center gap-1.5"
-            >
-              {t.actions.faceitClub}{" "}
-              <ExternalLink className="size-3.5" aria-hidden />
-            </VButton>
-          </>
-        )}
-        {state === "played" && (
-          <>
-            <VButton className="flex-1">{t.actions.uploadDemo}</VButton>
-            <VButton primary className="flex-[2]">
-              {t.actions.fullScoreboard}
-            </VButton>
-          </>
-        )}
-      </>
+      </VButton>
     </ActionBar>
   );
 }

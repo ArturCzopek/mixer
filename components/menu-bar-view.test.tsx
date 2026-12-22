@@ -62,4 +62,18 @@ describe("header profile link", () => {
     expect(signedIn).toContain('href="/g/alpha/p/76561197960551471"');
     expect(render(null)).not.toContain("My Profile");
   });
+
+  it("folds the toggles and sign-out under the account on a phone", () => {
+    const html = render({
+      name: "Player",
+      steamId: "76561197960551471",
+      avatarUrl: null,
+      isSiteAdmin: false,
+    });
+    expect(html).toContain("Account and settings: Player");
+    // One inline copy for wide screens, one in the phone menu.
+    expect(html.match(/action="\/auth\/logout"/g)).toHaveLength(2);
+    expect(html).toMatch(/<details class="[^"]*sm:hidden"/);
+    expect(render(null)).not.toContain("Account and settings");
+  });
 });

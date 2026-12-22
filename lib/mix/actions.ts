@@ -6,6 +6,7 @@ import { AuthError } from "@/lib/auth/roles";
 import { requireGroupRole, requireSession } from "@/lib/auth/server";
 import { adminDb } from "@/lib/db/admin";
 import { notifyMixLater } from "@/lib/discord/notify";
+import { announceResultChange } from "@/lib/mix/touch";
 import {
   faceitRoomId,
   type FaceitCandidate,
@@ -523,22 +524,19 @@ export async function startMixMatch(mixId: string): Promise<MixActionState> {
   });
 }
 
+const manualMap = z.object({
+  mapName: z.string().trim().max(60),
+  scoreA: z.number().int().min(0).max(32767),
+  scoreB: z.number().int().min(0).max(32767),
+});
+
 /** Save every map score atomically; the database also checks the admin and locked mix. */
 export async function recordManualResults(
   mixId: string,
   maps: { mapName: string; scoreA: number; scoreB: number }[],
 ): Promise<MixActionState> {
   if (!uuid.safeParse(mixId).success) return { error: "forbidden" };
-  const parsed = z
-    .array(
-      z.object({
-        mapName: z.string().trim().max(60),
-        scoreA: z.number().int().min(0).max(32767),
-        scoreB: z.number().int().min(0).max(32767),
-      }),
-    )
-    .min(1)
-    .safeParse(maps);
+  const parsed = z.array(manualMap).min(1).safeParse(maps);
   if (!parsed.success) return { error: "result" };
   const auth = await authorizedMix("recordManualResults", mixId, "admin");
   if ("error" in auth) return auth;
@@ -553,6 +551,58 @@ export async function recordManualResults(
   );
   if (result && "ok" in result) notifyMixLater(mixId, "played");
   return result;
+}
+
+/**
+ * Fixes one typed-in map score after the mix is played. Only a map without attached stats: a
+ * FACEIT import or a demo was checked against the score, so changing it afterwards would lie.
+ */
+export async function correctManualResult(
+  mixId: string,
+  matchId: string,
+  map: { mapName: string; scoreA: number; scoreB: number },
+): Promise<MixActionState> {
+  if (!uuid.safeParse(mixId).success || !uuid.safeParse(matchId).success)
+    return { error: "forbidden" };
+  const parsed = manualMap.safeParse(map);
+  if (!parsed.success) return { error: "result" };
+  const auth = await authorizedMix("correctManualResult", mixId, "admin");
+  if ("error" in auth) return auth;
+  const lookup = await dbCall("correctManualResult mix lookup", () =>
+    adminDb()
+      .from("mixes")
+      .select("status, archive_source")
+      .eq("id", mixId)
+      .maybeSingle<{ status: MixStatus; archive_source: string | null }>(),
+  );
+  if (!lookup.ok) return lookup.state;
+  if (lookup.value.error)
+    return logFailure("correctManualResult mix lookup", lookup.value.error);
+  const mix = lookup.value.data;
+  if (!mix || mix.status !== "played") return { error: "stale" };
+  if (mix.archive_source) return { error: "forbidden" };
+  // The conditions are part of the write, so stats attached a moment ago make it a no-op.
+  const update = await dbCall("correctManualResult", () =>
+    adminDb()
+      .from("matches")
+      .update({
+        map_name: parsed.data.mapName || null,
+        score_a: parsed.data.scoreA,
+        score_b: parsed.data.scoreB,
+      })
+      .eq("id", matchId)
+      .eq("mix_id", mixId)
+      .eq("source", "manual")
+      .is("stats_origin", null)
+      .select("id")
+      .maybeSingle(),
+  );
+  if (!update.ok) return update.state;
+  if (update.value.error)
+    return logFailure("correctManualResult", update.value.error);
+  if (!update.value.data) return { error: "stale" };
+  await announceResultChange(mixId);
+  return { ok: true };
 }
 
 export async function findFaceitMatches(
@@ -643,7 +693,11 @@ export async function importFaceitMatches(
         p_maps: maps,
       },
     );
-    if (result && "ok" in result) notifyMixLater(mixId, "played");
+    if (result && "ok" in result) {
+      notifyMixLater(mixId, "played");
+      // Enrichment changes stats only; tell open pages, which listen to the mix itself.
+      if (mix.status === "played") await announceResultChange(mixId);
+    }
     return result;
   } catch (error) {
     return logFailure("importFaceitMatches", error);

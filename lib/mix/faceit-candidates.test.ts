@@ -94,6 +94,19 @@ describe("FACEIT evening candidates", () => {
     expect(result.map((m) => m.id)).toEqual(["valid", "queue"]);
   });
 
+  it("flags rooms from before the lock and measures the evening from the first one after it", () => {
+    const result = faceitCandidates(
+      [room("other-mix", -180), room("own", 10), room("own-late", 250)],
+      options,
+    );
+    // Before: "other-mix" started the six-hour window and cut "own-late" off.
+    expect(result.map((m) => [m.id, m.startedBeforeLock])).toEqual([
+      ["other-mix", true],
+      ["own", false],
+      ["own-late", false],
+    ]);
+  });
+
   it("reports ambiguous faction mapping", () => {
     const result = faceitCandidates(
       [

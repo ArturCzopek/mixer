@@ -44,9 +44,14 @@ export function Well({ className, ...props }: React.ComponentProps<"div">) {
 /** Bevelled button that sinks while pressed, like the old client. */
 export function VButton({
   primary,
+  danger,
   className,
   ...props
-}: React.ComponentProps<"button"> & { primary?: boolean }) {
+}: React.ComponentProps<"button"> & {
+  primary?: boolean;
+  /** Destructive action: alert colour, white on hover (alert on the hover fill is only 4.2:1). */
+  danger?: boolean;
+}) {
   return (
     <button
       className={cn(
@@ -54,7 +59,11 @@ export function VButton({
         "active:border-t-lo active:border-r-hi active:border-b-hi active:border-l-lo active:bg-window active:translate-y-px",
         "disabled:text-dim disabled:cursor-not-allowed disabled:[text-shadow:1px_1px_0_var(--vg-hi)]",
         "enabled:hover:bg-hover",
-        primary ? "text-gold enabled:hover:text-white" : "text-text",
+        primary
+          ? "text-gold enabled:hover:text-white"
+          : danger
+            ? "text-alert enabled:hover:text-white"
+            : "text-text",
         className,
       )}
       {...props}
@@ -81,7 +90,7 @@ export function ActionBar({
           {note}
         </div>
       )}
-      <div className="mx-auto flex max-w-[444px] gap-2 md:max-w-[744px] lg:max-w-[1164px] lg:justify-end lg:[&>button]:flex-none lg:[&>button]:basis-52">
+      <div className="mx-auto flex max-w-[444px] gap-2 md:max-w-[744px] lg:max-w-[1164px] lg:justify-end lg:[&>*]:flex-none lg:[&>*]:basis-52">
         {children}
       </div>
     </div>

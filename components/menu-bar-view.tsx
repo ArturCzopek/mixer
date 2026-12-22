@@ -9,6 +9,7 @@ import { LanguageToggle, useT } from "@/components/i18n";
 import { BackgroundToggle } from "@/components/vgui";
 import type { GroupLink } from "@/lib/groups/queries";
 import { myProfileHref } from "@/lib/profile/href";
+import { cn } from "@/lib/utils";
 
 interface Me {
   name: string;
@@ -39,6 +40,24 @@ export function MenuBarView({
   const current = groups.find((g) => g.slug === slug);
   const profileHref = me ? myProfileHref(path, groups, me.steamId) : null;
   const close = () => menu.current?.removeAttribute("open");
+  const signOut = (
+    <button
+      type="submit"
+      className="bevel bg-sheet enabled:hover:bg-hover text-text min-h-6 shrink-0 px-2 py-1 text-[11px]"
+    >
+      {t.home.signOut}
+    </button>
+  );
+  const avatar = me?.avatarUrl && (
+    <Image
+      src={me.avatarUrl}
+      alt=""
+      width={18}
+      height={18}
+      unoptimized
+      className="border-lo shrink-0 border"
+    />
+  );
 
   return (
     <nav className="mx-auto flex w-full max-w-[1180px] items-center gap-1 px-2.5 py-2 text-[12px]">
@@ -101,35 +120,50 @@ export function MenuBarView({
           {t.home.myProfile}
         </Link>
       )}
-      <BackgroundToggle className="ml-auto" initialOn={initialBackdrop} />
-      <LanguageToggle className="ml-2" />
+      {/* A signed-in phone has no room for these next to the group name: they fold under the
+          account. Both copies read the same cookies, so they cannot disagree. */}
+      <BackgroundToggle
+        className={cn("ml-auto", me && "hidden sm:flex")}
+        initialOn={initialBackdrop}
+      />
+      <LanguageToggle className={cn("ml-2", me && "hidden sm:flex")} />
       {me ? (
-        <form
-          action="/auth/logout"
-          method="post"
-          className="ml-3 flex min-w-0 items-center gap-1.5"
-        >
-          <span className="text-dim hidden truncate sm:inline">
-            {me.name}
-            {me.isSiteAdmin && ` · ${t.home.siteAdmin}`}
-          </span>
-          {me.avatarUrl && (
-            <Image
-              src={me.avatarUrl}
-              alt={me.name}
-              width={18}
-              height={18}
-              unoptimized
-              className="border-lo shrink-0 border"
-            />
-          )}
-          <button
-            type="submit"
-            className="bevel bg-sheet enabled:hover:bg-hover text-text min-h-6 shrink-0 px-2 py-1 text-[11px]"
+        <>
+          <form
+            action="/auth/logout"
+            method="post"
+            className="ml-3 hidden min-w-0 items-center gap-1.5 sm:flex"
           >
-            {t.home.signOut}
-          </button>
-        </form>
+            <span className="text-dim truncate">
+              {me.name}
+              {me.isSiteAdmin && ` · ${t.home.siteAdmin}`}
+            </span>
+            {avatar}
+            {signOut}
+          </form>
+          <details className="relative ml-auto shrink-0 sm:hidden">
+            <summary
+              aria-label={t.home.account(me.name)}
+              className="text-text flex min-h-6 min-w-6 cursor-pointer list-none items-center justify-end gap-1"
+            >
+              {avatar || (
+                <span className="border-lo bg-row size-[18px] border" />
+              )}
+              ▾
+            </summary>
+            <div className="bevel bg-window absolute top-full right-0 z-20 mt-1 flex w-max max-w-[80vw] flex-col gap-2 p-2">
+              <span className="text-dim truncate">
+                {me.name}
+                {me.isSiteAdmin && ` · ${t.home.siteAdmin}`}
+              </span>
+              <BackgroundToggle initialOn={initialBackdrop} />
+              <LanguageToggle />
+              <form action="/auth/logout" method="post">
+                {signOut}
+              </form>
+            </div>
+          </details>
+        </>
       ) : (
         auth && (
           <a

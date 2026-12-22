@@ -167,6 +167,10 @@ export default async function MixLobbyPage({
           );
           return {
             id: map.id,
+            editable:
+              map.source === "manual" &&
+              map.stats_origin === null &&
+              !data.archiveSource,
             mapName: map.map_name,
             teams,
             demo,

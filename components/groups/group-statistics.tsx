@@ -8,6 +8,7 @@ import type {
   PlayerAnalytics,
 } from "@/lib/groups/analytics-summary";
 import type { ReactNode } from "react";
+import { SectionNav } from "./section-nav";
 
 type Analytics = Awaited<ReturnType<typeof groupAnalytics>>;
 type StatisticsCopy = Dict["groups"]["statistics"];
@@ -258,25 +259,15 @@ export function GroupStatisticsView({
           <p className="text-dim text-[10px]">{copy.scoreOnlyNote}</p>
           <p className="text-dim text-[10px]">{copy.weightingNote}</p>
 
-          <nav
-            aria-label={copy.sections}
-            className="border-lo flex flex-wrap gap-0.5 border-b pb-1"
-          >
-            {[
-              ["leaderboard", copy.leaderboard],
-              ["maps", copy.mapsTitle],
-              ["pairs", copy.pairsTitle],
-              ["awards", copy.awardsTitle],
-            ].map(([id, label]) => (
-              <a
-                key={id}
-                href={`#${id}`}
-                className="bevel bg-window text-dim hover:bg-hover hover:text-text px-2 py-1 text-[11px]"
-              >
-                {label}
-              </a>
-            ))}
-          </nav>
+          <SectionNav
+            label={copy.sections}
+            items={[
+              { id: "leaderboard", label: copy.leaderboard },
+              { id: "maps", label: copy.mapsTitle },
+              { id: "pairs", label: copy.pairsTitle },
+              { id: "awards", label: copy.awardsTitle },
+            ]}
+          />
 
           <section id="leaderboard" aria-labelledby="leaderboard-title">
             <h2
@@ -292,7 +283,7 @@ export function GroupStatisticsView({
               </Well>
             ) : (
               <TableFrame label={copy.leaderboard}>
-                <table className="w-full min-w-[1040px] border-collapse text-left text-[11px]">
+                <table className="w-full min-w-[680px] border-collapse text-left text-[11px]">
                   <thead className="bg-window text-dim text-[10px] tracking-[0.04em] uppercase">
                     <tr>
                       <th scope="col" className="px-2 py-1 font-normal">

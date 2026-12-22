@@ -96,20 +96,27 @@ export async function findMixFaceitCandidates(
     }
   }
   // Always read player histories too: Club queue rooms may be listed under the queue, not the Club.
-  const faceitIds = await Promise.all(
-    (players ?? []).map(
-      async (player) =>
+  // Ten players share the same rooms, so one player's failed history costs nothing.
+  const histories = await Promise.allSettled(
+    (players ?? []).map(async (player) => {
+      const id =
         player.faceit_player_id ??
-        (await getPlayerBySteamId(player.steam_id))?.playerId ??
-        null,
-    ),
+        (await getPlayerBySteamId(player.steam_id))?.playerId;
+      return id ? getHistoryMatchIds(id, from, to) : [];
+    }),
   );
-  const histories = await Promise.all(
-    faceitIds
-      .filter((id): id is string => !!id)
-      .map((id) => getHistoryMatchIds(id, from, to)),
+  const historyIds = histories.flatMap((result) =>
+    result.status === "fulfilled" ? result.value : [],
   );
-  const historyIds = histories.flat();
+  // Nothing answered at all is an outage, not "no matches found".
+  const outage = histories.find((result) => result.status === "rejected");
+  if (
+    outage &&
+    !clubIds.length &&
+    !extraIds.length &&
+    histories.every((result) => result.status === "rejected")
+  )
+    throw outage.reason;
   const ids = [...new Set([...clubIds, ...historyIds, ...extraIds])];
   // Fetch rooms a few at a time and skip any that fail: one broken room must not hide the rest,
   // and a long history must not run past the function timeout one request at a time.
@@ -140,18 +147,35 @@ export async function findMixFaceitCandidates(
       });
     }
   }
-  const candidates = faceitCandidates(rooms, {
+  const found = faceitCandidates(rooms, {
     lockedAt: mix.locked_at,
     previousLockedAt: previousMix?.locked_at,
     nextLockedAt: nextMix?.locked_at,
     teamA: chosen.teamA.map((player) => player.steamId),
     teamB: chosen.teamB.map((player) => player.steamId),
   });
-  for (const candidate of candidates) {
-    const stats = await getFaceitRoomStats(candidate.id);
-    const map = stats.rounds[0]?.round_stats.Map;
-    candidate.map = typeof map === "string" ? map : null;
-  }
+  if (!found.length) return found;
+  // Two mixes in one evening: a room already saved as the other mix's map is not on offer.
+  const { data: taken, error: takenError } = await adminDb()
+    .from("matches")
+    .select("faceit_match_id")
+    .neq("mix_id", mixId)
+    .in(
+      "faceit_match_id",
+      found.map((candidate) => candidate.id),
+    );
+  if (takenError) throw takenError;
+  const takenIds = new Set((taken ?? []).map((row) => row.faceit_match_id));
+  const candidates = found.filter((candidate) => !takenIds.has(candidate.id));
+  // The map name is a label here; without it the room is still importable, so a failure is shown
+  // as an unknown map.
+  await Promise.all(
+    candidates.map(async (candidate) => {
+      const stats = await getFaceitRoomStats(candidate.id).catch(() => null);
+      const map = stats?.rounds[0]?.round_stats.Map;
+      candidate.map = typeof map === "string" ? map : null;
+    }),
+  );
   return candidates;
 }
 

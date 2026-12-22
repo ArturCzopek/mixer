@@ -21,6 +21,7 @@ export interface HomeInProgressMix {
   groupName: string;
   status: "balancing" | "voting" | "locked";
   voteCount: number;
+  viewerVoted: boolean;
 }
 
 export interface HomeMixes {
@@ -68,6 +69,8 @@ export function mapHomeMixes(rows: HomeMixRow[], playerId: string) {
         groupName: mix.group.name,
         status: mix.status,
         voteCount: mix.votes?.length ?? 0,
+        viewerVoted:
+          mix.votes?.some((vote) => vote.voter_id === playerId) ?? false,
       })),
   };
 }

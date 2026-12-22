@@ -38,6 +38,9 @@ export async function generateMetadata({
   return { title: `${group?.name ?? "Group"} · mixer` };
 }
 
+/** Row links meet the 24px minimum touch target without changing the 11px type. */
+const memberLink = `${groupPageLinkClassName} inline-flex min-h-6 items-center`;
+
 /** Public group page (D2); admin controls only render for admins and are re-checked on the server. */
 export default async function GroupPage({
   params,
@@ -94,10 +97,10 @@ export default async function GroupPage({
       <Link
         key={mix.id}
         href={`/g/${group.slug}/m/${mix.id}`}
-        className="border-row text-text hover:bg-hover block border-b px-1.5 py-2 last:border-b-0"
+        className="group/mix border-row text-text hover:bg-hover [&:hover_.text-dim]:text-text block border-b px-1.5 py-2 last:border-b-0"
       >
         <span className="flex items-center gap-2">
-          <span className="text-gold min-w-0 flex-1 truncate font-bold underline decoration-1 underline-offset-2">
+          <span className="text-gold min-w-0 flex-1 truncate font-bold underline decoration-1 underline-offset-2 group-hover/mix:text-white">
             {mix.title}
           </span>
           {!historical && (
@@ -356,7 +359,7 @@ export default async function GroupPage({
                       href={`https://steamcommunity.com/profiles/${m.steamId}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className={groupPageLinkClassName}
+                      className={memberLink}
                     >
                       Steam
                     </a>
@@ -365,7 +368,7 @@ export default async function GroupPage({
                         href={`https://www.faceit.com/en/players/${encodeURIComponent(m.faceitNickname)}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className={groupPageLinkClassName}
+                        className={memberLink}
                       >
                         FACEIT
                       </a>
@@ -385,7 +388,7 @@ export default async function GroupPage({
                       discordPlayerConfigured && (
                         <a
                           href={`/auth/discord/player?next=${encodeURIComponent(accountNext)}`}
-                          className={groupPageLinkClassName}
+                          className={memberLink}
                         >
                           {m.discordUserId
                             ? t.groups.discordAccount.change

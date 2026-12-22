@@ -19,17 +19,21 @@ export function DemoDetach({ matchId }: { matchId: string }) {
   const detach = () =>
     startTransition(async () => {
       setIssue(null);
-      const result = await detachDemoFromMatch(matchId);
-      if ("ok" in result) {
-        setConfirming(false);
-        router.refresh();
-        return;
+      try {
+        const result = await detachDemoFromMatch(matchId);
+        if ("ok" in result) {
+          setConfirming(false);
+          router.refresh();
+          return;
+        }
+        setIssue(
+          result.error === "forbidden" || result.error === "detachLegacy"
+            ? result.error
+            : "failed",
+        );
+      } catch {
+        setIssue("failed");
       }
-      setIssue(
-        result.error === "forbidden" || result.error === "detachLegacy"
-          ? result.error
-          : "failed",
-      );
     });
 
   return (
@@ -41,7 +45,7 @@ export function DemoDetach({ matchId }: { matchId: string }) {
       ) : (
         <>
           <span>{t.demo.detachConfirm}</span>
-          <VButton type="button" primary disabled={pending} onClick={detach}>
+          <VButton type="button" danger disabled={pending} onClick={detach}>
             {pending ? t.demo.detaching : t.demo.detachYes}
           </VButton>
           <VButton
@@ -54,7 +58,7 @@ export function DemoDetach({ matchId }: { matchId: string }) {
         </>
       )}
       {issue && (
-        <p role="alert" className="text-loss w-full">
+        <p role="alert" className="text-alert w-full">
           {t.demo.detachFailed[issue]}
         </p>
       )}

@@ -1,13 +1,12 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useActionState, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useT } from "@/components/i18n";
-import { ActionBar, ListHead, VButton, Well, Window } from "@/components/vgui";
-import { LeetifyPreviewCard } from "@/components/leetify/preview-card";
+import { ActionBar, VButton, Well, Window } from "@/components/vgui";
 import { DiscordMissing } from "./discord-missing";
+import { LobbyList } from "./lobby-list";
 import {
   addParticipant,
   createMix,
@@ -18,7 +17,8 @@ import {
   type MixActionError,
   type MixActionState,
 } from "@/lib/mix/actions";
-import type { LobbyParticipant, MixLobby } from "@/lib/mix/queries";
+import type { MixLobby } from "@/lib/mix/queries";
+import { warsawTime } from "@/lib/mix/time";
 import { cn } from "@/lib/utils";
 
 export function CreateMixForm({ groupId }: { groupId: string }) {
@@ -74,7 +74,6 @@ export function MixLobbyView({
   const t = useT();
   const router = useRouter();
   const [feedback, setFeedback] = useState<MixActionError>();
-  const [focusedSteamId, setFocusedSteamId] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const [chosenPlayerId, setNewPlayerId] = useState(
     candidates[0]?.playerId ?? "",
@@ -85,9 +84,6 @@ export function MixLobbyView({
     ? chosenPlayerId
     : (candidates[0]?.playerId ?? "");
   const joinedIds = new Set(mix.participants.map((player) => player.playerId));
-  const focusedParticipant = mix.participants.find(
-    (participant) => participant.steamId === focusedSteamId,
-  );
   const isJoined = viewerId !== null && joinedIds.has(viewerId);
   const open = mix.status === "open";
   const count = mix.participants.length;
@@ -136,52 +132,31 @@ export function MixLobbyView({
 
         <DiscordMissing names={unlinkedDiscordPlayers} groupSlug={groupSlug} />
 
-        <Well className="mb-2 overflow-hidden">
-          <ListHead>
-            <span className="flex-1">{t.lobby.players}</span>
-            <span>{t.lobby.joinOrder}</span>
-          </ListHead>
-          {mix.participants.map((participant, index) => (
-            <ParticipantRow
-              key={participant.playerId}
-              participant={participant}
-              position={index + 1}
-              removable={canManage && open && participant.playerId !== viewerId}
-              pending={pending}
-              focused={focusedSteamId === participant.steamId}
-              onFocus={() => setFocusedSteamId(participant.steamId)}
-              onRemove={() =>
-                run(() => removeParticipant(mix.id, participant.playerId))
-              }
-            />
-          ))}
-          {!open && count === 0 && (
-            <p className="text-dim px-1.5 py-2 text-[11px]">
-              {t.lobby.noPlayers}
-            </p>
-          )}
-          {Array.from(
-            { length: open ? Math.max(0, 10 - count) : 0 },
-            (_, index) => (
-              <div
-                key={`slot-${count + index + 1}`}
-                className="border-hi text-dim mx-1.5 my-1 flex min-h-9 items-center border border-dashed px-1.5 text-[11px] last:mb-1.5"
-              >
-                {t.lobby.freeSlot(count + index + 1)}
-              </div>
-            ),
-          )}
-        </Well>
-        {focusedParticipant && (
-          <LeetifyPreviewCard
-            key={focusedParticipant.steamId}
-            player={{
-              steamId: focusedParticipant.steamId,
-              name:
-                focusedParticipant.displayName ?? focusedParticipant.steamId,
-            }}
-          />
-        )}
+        <LobbyList
+          players={mix.participants.map((participant) => ({
+            steamId: participant.steamId,
+            name: participant.displayName ?? participant.steamId,
+            avatarUrl: participant.avatarUrl,
+            joinedAt: warsawTime(participant.createdAt),
+          }))}
+          freeSlots={open ? Math.max(0, 10 - count) : 0}
+          meSteamId={
+            mix.participants.find((player) => player.playerId === viewerId)
+              ?.steamId ?? null
+          }
+          pending={pending}
+          onRemove={
+            canManage && open
+              ? (steamId) => {
+                  const player = mix.participants.find(
+                    (item) => item.steamId === steamId,
+                  );
+                  if (player)
+                    run(() => removeParticipant(mix.id, player.playerId));
+                }
+              : undefined
+          }
+        />
 
         {feedback && (
           <Well
@@ -262,7 +237,7 @@ export function MixLobbyView({
             )}
             {(open || mix.status === "balancing") && (
               <VButton
-                className="text-alert"
+                danger
                 type="button"
                 disabled={pending}
                 onClick={() => {
@@ -303,85 +278,15 @@ export function MixLobbyView({
             type="button"
             className="flex-1"
             disabled={pending}
-            onClick={() => run(() => leaveMix(mix.id))}
+            onClick={() => {
+              if (window.confirm(t.lobby.leaveConfirm))
+                run(() => leaveMix(mix.id));
+            }}
           >
             {t.lobby.leave}
           </VButton>
         </ActionBar>
       )}
     </main>
-  );
-}
-
-function ParticipantRow({
-  participant,
-  position,
-  removable,
-  pending,
-  focused,
-  onFocus,
-  onRemove,
-}: {
-  participant: LobbyParticipant;
-  position: number;
-  removable: boolean;
-  pending: boolean;
-  focused: boolean;
-  onFocus: () => void;
-  onRemove: () => void;
-}) {
-  const t = useT();
-  const name = participant.displayName ?? participant.steamId;
-  return (
-    <div
-      className={cn(
-        "border-row flex min-w-0 items-center gap-2 border-b px-1.5 py-1.5 last:border-b-0",
-        focused && "bg-hover",
-      )}
-    >
-      {participant.avatarUrl ? (
-        <Image
-          src={participant.avatarUrl}
-          alt=""
-          width={20}
-          height={20}
-          unoptimized
-          className="border-lo size-5 shrink-0 border"
-        />
-      ) : (
-        <span className="border-lo bg-row size-5 shrink-0 border" />
-      )}
-      <button
-        type="button"
-        aria-pressed={focused}
-        title={t.leetify.previewTitle(name)}
-        onClick={onFocus}
-        className={cn(
-          "hover:text-gold focus-visible:outline-gold min-w-0 flex-1 truncate text-left text-[13px] focus-visible:outline-1",
-          focused ? "text-gold font-bold" : "text-text",
-        )}
-      >
-        {name}
-      </button>
-      <span
-        className={cn(
-          "shrink-0 text-[11px]",
-          focused ? "text-text" : "text-dim",
-        )}
-      >
-        {t.lobby.joined(position)}
-      </span>
-      {removable && (
-        <VButton
-          type="button"
-          disabled={pending}
-          onClick={onRemove}
-          aria-label={t.lobby.removePlayer(name)}
-          className="shrink-0 px-2 py-1.5 text-[11px]"
-        >
-          {t.lobby.remove}
-        </VButton>
-      )}
-    </div>
   );
 }

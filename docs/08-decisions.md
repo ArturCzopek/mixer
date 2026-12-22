@@ -424,3 +424,20 @@ Artur asked for a full security audit and approved every fix. Changes:
   `group_members.manual_skill_override` (column grants, like `players`/`groups`).
 - A player may create at most 3 groups (DB trigger; site admins exempt).
 - CI runs with a read-only `GITHUB_TOKEN`.
+
+## D47. Functional and UX audit fixes, Accepted (2026-12-22)
+
+Artur asked for a functional and UX audit and approved every fix. Decisions worth keeping:
+- **A manual map can be corrected.** A group admin may change the map name and score of a map that
+  was typed in by hand and has no FACEIT or demo statistics (`correctManualResult`). Maps with
+  statistics stay read-only: their score comes from the source. A Discord result notice that was
+  already sent is not edited.
+- **Result changes reach open pages through `mixes`.** `matches` is still not in the realtime
+  publication. After statistics or scores change, the server rewrites the mix's own `played` status
+  (`lib/mix/touch.ts`), which is an event every open mix page already listens to. No new policy
+  or migration is needed.
+- **FACEIT rooms started before the lineup lock are never preselected.** They stay in the list with a
+  note, and rooms already saved for another mix are left out. One player's failing FACEIT history no
+  longer fails the whole search.
+- **One lobby list.** `components/mix/lobby-list.tsx` serves the open lobby, the balancing lobby
+  and the showcase.

@@ -6,9 +6,11 @@ import { useT } from "@/components/i18n";
 import { VButton } from "@/components/vgui";
 import { browserDb } from "@/lib/db/browser";
 import { joinMix, type MixActionError } from "@/lib/mix/actions";
+import { useRefreshOnReturn } from "./use-refresh-on-return";
 
 export function HomeRealtime() {
   const router = useRouter();
+  useRefreshOnReturn();
 
   useEffect(() => {
     const client = browserDb();
@@ -63,9 +65,14 @@ export function HomeJoinButton({ mixId }: { mixId: string }) {
         disabled={pending}
         onClick={() =>
           startTransition(async () => {
-            const result = await joinMix(mixId);
-            setError(result && "error" in result ? result.error : undefined);
-            router.refresh();
+            try {
+              const result = await joinMix(mixId);
+              setError(result && "error" in result ? result.error : undefined);
+              router.refresh();
+            } catch {
+              // No connection: say so here instead of replacing the page with the error screen.
+              setError("failed");
+            }
           })
         }
       >
