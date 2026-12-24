@@ -11,7 +11,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ## Working roles
 
 - Artur owns product decisions. Codex leads the project. Codex and Claude are equal partners; whoever works with Artur in a session plans, implements, verifies, and pushes the work. The other may provide review on request.
-- Before a roadmap task, explain to Artur in Polish what it changes and why. Whenever citing a task or decision ID, add a short description.
+- For a roadmap task, say to Artur in Polish what it changes and why, then carry it to the end; when to stop and ask is in [CLAUDE.md](CLAUDE.md). Whenever citing a task or decision ID, add a short description.
 - Do not change the balancing algorithm without Artur's explicit decision.
 - Manually check every Supabase/PostgREST embed before pushing. `mixes` and `mix_participants` have two foreign-key relationships, so embeds must name the intended foreign key explicitly. PGlite does not catch this ambiguity; it once broke Production.
 - For code changes, add or update focused tests and run the affected tests, lint, typecheck, format check, and production build before delivery. Report any validation not run. Read the installed Next.js guide before using an unfamiliar Next.js API.
